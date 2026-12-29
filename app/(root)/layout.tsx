@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import HtmlLang from "@/components/HtmlLang";
 import AppShell from "@/components/shell/AppShell";
@@ -18,11 +18,12 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     warmModelPortfolios();
 
     // The profile check and the shell's own data are read together; none of them depends on another
-    const [profile, initialStocks, locale, session] = await Promise.all([
+    const [profile, initialStocks, locale, session, t] = await Promise.all([
         getProfile(),
         searchStocks(),
         getLocale(),
         getSession(),
+        getTranslations('Sidebar'),
     ]);
     // The app needs a level and a risk profile before it can show anything
     if (!profile) redirect('/onboarding');
@@ -30,7 +31,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     return (
         <NextIntlClientProvider>
             <HtmlLang locale={locale} />
-            <AppShell user={displayUser(session.sessionId)} persona={personaOfSession(session.sessionId)} initialStocks={initialStocks}>
+            <AppShell user={displayUser(session.sessionId, t('visitor'))} persona={personaOfSession(session.sessionId)} initialStocks={initialStocks}>
                 {children}
             </AppShell>
         </NextIntlClientProvider>

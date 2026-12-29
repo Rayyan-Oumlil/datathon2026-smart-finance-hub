@@ -125,7 +125,7 @@ const LogsView = ({ initialActionId, initialTab }: { initialActionId: string; in
 
     return (
         <section className="hatch">
-            <div className="card flex flex-col gap-3">
+            <div className="card flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-end gap-3">
                     <div role="tablist" aria-label={t('tabs.label')} className="flex gap-1">
                         {(['agent', 'decisions'] as const).map((id) => (

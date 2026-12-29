@@ -40,7 +40,7 @@ async function DividendYield({ symbol }: { symbol: string }) {
     if (!hasFinnhubCompanyData(symbol)) return null;
     const [dividendYield, t, te, locale] = await Promise.all([getStockMetrics(symbol), getTranslations('StockPage'), getTranslations('StockExtra.page'), getLocale()]);
     return (
-        <Panel title={t('dividendYieldTitle')}>
+        <Panel title={t('dividendYieldTitle')} bodyClassName="p-4">
             <p className="text-2xl font-semibold text-foreground">
                 {dividendYield !== null ? formatPercent(dividendYield, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
             </p>

@@ -11,6 +11,7 @@
     "terms": "Terms"
   },
   "signOut": "Sign out",
+  "visitor": "Visitor",
   "profiles": {
     "switchLabel": "Switch profile (current profile: {name})",
     "meta": "{level, select, Novice {Novice} Intermediate {Intermediate} Expert {Expert} other {Unknown}} level · {risk, select, Low {low} Medium {medium} High {high} other {unknown}} risk",

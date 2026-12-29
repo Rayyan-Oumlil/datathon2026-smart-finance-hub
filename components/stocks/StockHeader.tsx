@@ -108,7 +108,7 @@ export default async function StockHeader({ symbol }: { symbol: string }) {
                     </div>
                 ))}
             </div>
-            <p className="mt-2 text-[12px] text-faint">
+            <p className="px-3 py-2 text-[12px] text-faint">
                 {quoteTime ? te('source', { time: quoteTime }) : te('sourceNoTime')}
             </p>
         </section>
