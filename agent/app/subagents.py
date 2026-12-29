@@ -2,7 +2,7 @@
 slice of the context. The orchestrator reaches them as tools; they never reach each other or the user."""
 from strands import Agent, tool
 
-from . import bedrock, prompts, trace, web_tools
+from . import bedrock, claude_llm, config, prompts, trace, web_tools
 
 SUBAGENTS = {
     "market_data": {
@@ -63,6 +63,10 @@ def run_subagent(name: str, task: str) -> str:
     try:
         with current.stage("subagent", name) as done:
             try:
+                if claude_llm.enabled():
+                    text = claude_llm.run(config.env("CLAUDE_SUBAGENT_MODEL", "claude-haiku-5-5"),
+                                          prompts.render(name, current.context), SUBAGENTS[name]["tools"], task)
+                    return text or "No answer from this specialist: treat the data as unavailable."
                 agent = Agent(
                     model=bedrock.subagent_model(),
                     system_prompt=prompts.render(name, current.context),

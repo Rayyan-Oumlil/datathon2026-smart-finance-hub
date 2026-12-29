@@ -3,7 +3,7 @@ import re
 
 from strands import Agent, tool
 
-from . import bedrock, prompts, subagents, trace, web_tools
+from . import bedrock, claude_llm, config, prompts, subagents, trace, web_tools
 
 NEEDS_CONFIRM = {
     "reply": False, "lookup": False, "explain_pick": False,
@@ -171,7 +171,12 @@ def history_messages(history: list) -> list:
     return messages
 
 
-def build(current: trace.RequestTrace) -> Agent:
+def build(current: trace.RequestTrace):
+    if claude_llm.enabled():
+        turns = [(m["role"], m["content"][0]["text"]) for m in history_messages(current.history)]
+        return claude_llm.Chat(config.env("CLAUDE_ORCHESTRATOR_MODEL", "claude-sonnet-5-6"),
+                               prompts.render("orchestrator", current.context),
+                               [*subagents.SUBAGENT_TOOLS, propose_action, check_profile_conflict], turns)
     return Agent(
         model=bedrock.orchestrator_model(),
         system_prompt=prompts.render("orchestrator", current.context),
@@ -189,5 +194,7 @@ def plain(text: str) -> str:
     return _BOLD.sub(lambda match: match.group(1), text)
 
 
-def ask(agent: Agent, text: str) -> str:
+def ask(agent, text: str) -> str:
+    if isinstance(agent, claude_llm.Chat):
+        return plain(agent.ask(text))
     return plain(subagents.message_text(agent(text).message))
