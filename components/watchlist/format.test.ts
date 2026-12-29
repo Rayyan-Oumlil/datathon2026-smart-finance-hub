@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from 'next-intl';
-import { compactUsd, formatSignal, formatTime, isStale, kindLabel, staleSummary, type Translate } from './format';
+import { compactUsd, formatSignal, formatTime, isStale, kindLabel, priceTime, staleSummary, withLiveQuote, type Translate } from './format';
 import type { SignalSet, Sourced } from '@/lib/domain/types';
 import enWatchlist from '@/messages/en/Watchlist.json';
 import frWatchlist from '@/messages/fr/Watchlist.json';
@@ -23,6 +23,21 @@ describe('watchlist display helpers', () => {
         expect(isStale('pe', at(ago(3 * 3600_000)), 60, now)).toBe(false);
         expect(isStale('pe', at(ago(26 * 3600_000)), 60, now)).toBe(true);
         expect(isStale('pe', at('not a date'), 60, now)).toBe(true);
+    });
+
+    it('shows the live quote on a US card, and leaves other cards as they were logged', () => {
+        const usd = { symbol: 'X', missing: [], price: { ...at(ago(9e6)), currency: 'USD' }, changePercent: at(ago(9e6)), pe: at(ago(9e6)) } as unknown as SignalSet;
+        const live = withLiveQuote(usd, { c: 12.5, dp: -1.2, t: 1798564086 }, ago(0));
+        expect([live.price?.value, live.price?.asOf, live.changePercent?.value, live.pe]).toEqual([12.5, '2026-12-29T17:08:06.000Z', -1.2, usd.pe]);
+        expect(usd.price?.value).toBe(1);
+        expect(withLiveQuote(usd, null, ago(0))).toBe(usd);
+        const cad = { ...usd, price: { ...usd.price, currency: 'CAD' } } as SignalSet;
+        expect(withLiveQuote(cad, { c: 12.5 }, ago(0))).toBe(cad);
+    });
+
+    it('dates a price with the hour today, and with the day before that', () => {
+        expect(plain(priceTime(at(ago(3600_000)), en, 'en', now))).not.toContain('Nov');
+        expect(plain(priceTime(at(ago(30 * 3600_000)), en, 'en', now))).toContain('Nov 13');
     });
 
     it('summarises staleness over the signals that exist only', () => {

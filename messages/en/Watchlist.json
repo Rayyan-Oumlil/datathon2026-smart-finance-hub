@@ -116,8 +116,7 @@
     },
     "topDriversNote": "Top drivers (outlined): {list}",
     "ruleVersions": "Rule versions: {list}",
-    "staleBoth": "Quote and values not current",
-    "staleQuoteShort": "Quote not live",
+    "priceTime": "Price as of {time}",
     "staleDailyShort": "Values from before today"
   },
   "levelView": {
@@ -252,6 +251,7 @@
     "description": "{name} · Simulation only: no real order is placed and no money moves. This is not investment advice.",
     "recorded": "Simulated purchase recorded: <num>{quantity}</num> units of {symbol} at <num>{price}</num>, for <num>{value}</num>.",
     "fill": "Fill at the last price. Source: {source}, fetched {time}{hasProvider, select, true {, provider time {providerTime}} other {}}.",
+    "cashShort": "You have <num>{cash}</num> of simulated cash left. <link>Reduce a holding in your portfolio</link> to free some up.",
     "cashLeft": "Simulated cash left: <num>{cash}</num>.",
     "acknowledged": "The profile conflict and this simulated trade are both in the decision log.",
     "traceId": "Trade id <mono>{id}</mono>. The watchlist is computed once a day; use Recompute to take this position into account.",

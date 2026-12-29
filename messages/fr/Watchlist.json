@@ -116,8 +116,7 @@
     },
     "topDriversNote": "Principaux facteurs (encadrés) : {list}",
     "ruleVersions": "Versions des règles : {list}",
-    "staleBoth": "Cours et valeurs non à jour",
-    "staleQuoteShort": "Cours non en direct",
+    "priceTime": "Prix relevé : {time}",
     "staleDailyShort": "Valeurs d’avant aujourd’hui"
   },
   "levelView": {
@@ -252,6 +251,7 @@
     "description": "{name} · Simulation seulement : aucun ordre réel n’est passé et aucun argent n’est déplacé. Il ne s’agit pas de conseils en placement.",
     "recorded": "Acquisition simulée enregistrée : <num>{quantity}</num> unités de {symbol} à <num>{price}</num>, pour <num>{value}</num>.",
     "fill": "Exécution au dernier cours. Source : {source}, récupéré le {time}{hasProvider, select, true {, heure du fournisseur : {providerTime}} other {}}.",
+    "cashShort": "Il vous reste <num>{cash}</num> d’encaisse simulée. <link>Réduisez une position de votre portefeuille</link> pour en libérer.",
     "cashLeft": "Encaisse simulée restante : <num>{cash}</num>.",
     "acknowledged": "Le conflit avec le profil et cette opération simulée figurent tous deux dans le journal des décisions.",
     "traceId": "Identifiant de l’opération : <mono>{id}</mono>. La liste de suivi est calculée une fois par jour; utilisez Recalculer pour tenir compte de cette position.",

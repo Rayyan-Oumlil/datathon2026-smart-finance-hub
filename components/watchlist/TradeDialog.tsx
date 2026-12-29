@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from "react";
+import Link from "next/link";
 import { sourceLabel } from "@/lib/source-label";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useCachedJson } from "@/lib/client-cache";
 import AssetLogo from "@/components/AssetLogo";
 import type { AssetClass, FilterCheck, SimulatedTrade } from "@/lib/domain/types";
 import { formatMoney, formatNumber } from "@/i18n/format";
@@ -29,6 +31,9 @@ export default function TradeDialog({ symbol, name, assetClass, onClose }: { sym
 
     const amountCad = Number(amount);
     const valid = Number.isFinite(amountCad) && amountCad > 0;
+    // Read again at every opening. While it is unknown nothing is said here: the server checks the cash in any case
+    const cashCad = useCachedJson<{ cashCad: number }>('/api/portfolio', { maxAgeMs: 0, staleMs: 0 }).data?.cashCad;
+    const short = cashCad != null && amountCad > cashCad;
 
     async function submit(acknowledgeConflict: boolean, silent = false) {
         if (!valid || (busy && !silent)) return;
@@ -107,6 +112,18 @@ export default function TradeDialog({ symbol, name, assetClass, onClose }: { sym
                                 className="num h-11 rounded-[11px] border border-line bg-card px-3 text-foreground outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-ring"
                             />
                         </label>
+                        {cashCad != null && !short && (
+                            <p className="text-[12.5px] text-faint">{t.rich('trade.cashLeft', { cash: money(cashCad, 'CAD', locale), num: (chunks) => <span className="num">{chunks}</span> })}</p>
+                        )}
+                        {short && (
+                            <p role="alert" className="text-sm text-foreground">
+                                {t.rich('trade.cashShort', {
+                                    cash: money(cashCad, 'CAD', locale),
+                                    num: (chunks) => <span className="num font-semibold">{chunks}</span>,
+                                    link: (chunks) => <Link href="/portfolio" className="font-semibold text-brand-ink underline">{chunks}</Link>,
+                                })}
+                            </p>
+                        )}
 
                         {conflict && (
                             <div role="alert" className="flex flex-col gap-2 rounded-xl border border-line bg-brand-soft p-3 text-sm">
@@ -126,8 +143,8 @@ export default function TradeDialog({ symbol, name, assetClass, onClose }: { sym
                         <DialogFooter>
                             <button type="button" className="btn btn-ghost" onClick={onClose}>{t('trade.cancel')}</button>
                             {conflict
-                                ? <button type="button" className="btn btn-primary" disabled={busy || !valid} onClick={() => void submit(true)}>{busy ? t('trade.proceeding') : t('trade.proceed')}</button>
-                                : <button type="submit" className="btn btn-primary" disabled={busy || !valid}>{busy ? t('trade.checking') : t('trade.submit')}</button>}
+                                ? <button type="button" className="btn btn-primary" disabled={busy || !valid || short} onClick={() => void submit(true)}>{busy ? t('trade.proceeding') : t('trade.proceed')}</button>
+                                : <button type="submit" className="btn btn-primary" disabled={busy || !valid || short}>{busy ? t('trade.checking') : t('trade.submit')}</button>}
                         </DialogFooter>
                     </form>
                 )}

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { formatNumber, formatPercent } from "@/i18n/format";
 import {
     FACTOR_KEYS, factorShort, signalLabel,
-    formatSignal, formatTime, isStale, kindLabel, signedPct, staleSummary, type SignalKey, type WatchlistRulesView,
+    formatSignal, formatTime, isStale, kindLabel, priceTime, signedPct, staleSummary, type SignalKey, type WatchlistRulesView,
 } from "./format";
 import { Mark, SourceLine, Sparkline, StaleChip } from "./parts";
 import type { MarkOf } from "./sources";
@@ -149,12 +149,9 @@ export default function PickCard({ pick, level, pinned, busy, compact, rules, ru
             <p className="truncate text-sm text-foreground" title={fact}>{fact}</p>
 
             <div className="flex flex-wrap items-center gap-1.5">
-                {/* One short marker; the exact times are in its tooltip and in "Data freshness" */}
-                {(stale.quote || stale.daily) && (
-                    <span title={staleTitle}>
-                        <StaleChip>{stale.quote && stale.daily ? t('card.staleBoth') : stale.quote ? t('card.staleQuoteShort') : t('card.staleDailyShort')}</StaleChip>
-                    </span>
-                )}
+                {/* The exact times are in the tooltip and in "Data freshness" */}
+                {quote && <span className="text-[12px] text-faint" title={staleTitle || undefined}>{t('card.priceTime', { time: priceTime(quote, t, locale) })}</span>}
+                {stale.daily && <span title={staleTitle}><StaleChip>{t('card.staleDailyShort')}</StaleChip></span>}
             </div>
 
             <div className="flex flex-col gap-2">

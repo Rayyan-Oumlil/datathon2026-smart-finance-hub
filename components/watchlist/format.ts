@@ -83,6 +83,26 @@ export function formatTime(iso: string | undefined, t: Translate, locale: string
     return formatDateTime(iso, locale, { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
+type FinnhubQuote = { c?: number; dp?: number; t?: number };
+
+/** The list is ranked once a day; its cards show the price of now when Finnhub has one. The logged signals stay as they were. */
+export function withLiveQuote(signals: SignalSet, quote: FinnhubQuote | null | undefined, fetchedAt: string): SignalSet {
+    if (!quote?.c || signals.price?.currency !== 'USD') return signals;
+    const sourced = { source: 'Finnhub', endpoint: '/quote', fetchedAt, ...(quote.t ? { asOf: new Date(quote.t * 1000).toISOString() } : {}) };
+    return {
+        ...signals,
+        price: { ...sourced, value: quote.c, currency: 'USD' },
+        ...(typeof quote.dp === 'number' ? { changePercent: { ...sourced, value: quote.dp, unit: '%' } } : {}),
+    };
+}
+
+/** When the price was true: the provider's own time if it gives one. Today: the hour is enough. */
+export function priceTime(price: Pick<Sourced<unknown>, 'fetchedAt' | 'asOf'>, t: Translate, locale: string, now: Date = new Date()): string {
+    const iso = price.asOf ?? price.fetchedAt;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return formatTime(iso, t, locale);
+    return formatDateTime(iso, locale, localDay(new Date(iso)) === localDay(now) ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 const localDay = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
 /**

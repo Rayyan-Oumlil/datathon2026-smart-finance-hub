@@ -7,10 +7,11 @@ import { ChevronDown, ListChecks, Rows3, RefreshCw, Search, TriangleAlert } from
 import { toast } from "sonner";
 import AssetLogo from "@/components/AssetLogo";
 import type { AssetClass, Level, SignalSet, Sourced, WatchlistResult } from "@/lib/domain/types";
+import { useCachedJson } from "@/lib/client-cache";
 import { useDataChanged } from "@/hooks/useDataChanged";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "@/i18n/format";
-import { FACTOR_KEYS, factorLabel, factorShort, notAvailable, formatSignal, formatTime, isStale, kindLabel, marketLabel, missingLabel, ruleIdLabel, type FactorKey, type SignalKey, type WatchlistRulesView } from "./format";
+import { FACTOR_KEYS, factorLabel, factorShort, notAvailable, formatSignal, formatTime, isStale, kindLabel, marketLabel, missingLabel, ruleIdLabel, withLiveQuote, type FactorKey, type SignalKey, type WatchlistRulesView } from "./format";
 import { Mark, SourceLegend, StaleChip } from "./parts";
 import PickCard, { CARD_VALUE_KEYS } from "./PickCard";
 import { buildSourceMarks, type MarkOf } from "./sources";
@@ -216,13 +217,21 @@ export default function SmartWatchlist({ rules }: { rules: WatchlistRulesView })
     const result = view?.result ?? null;
     const level: Level = result?.level ?? 'Novice';
     const pinned = useMemo(() => new Set(view?.state.pinned ?? []), [view]);
+    const quotesUrl = result?.picks.length ? `/api/quotes?symbols=${result.picks.map((p) => encodeURIComponent(p.symbol)).join(',')}` : null;
+    const { data: quotes, refresh: refreshQuotes } = useCachedJson<Record<string, { c?: number; dp?: number; t?: number } | null>>(quotesUrl);
+    useEffect(() => {
+        const timer = setInterval(() => { if (document.visibilityState === 'visible') void refreshQuotes(); }, 60_000);
+        return () => clearInterval(timer);
+    }, [refreshQuotes]);
     const picks = useMemo(() => {
         if (!result) return [];
-        const shown = result.picks.slice(0, rules.topN[result.level] ?? result.picks.length);
+        const fetchedAt = new Date().toISOString();
+        const shown = result.picks.slice(0, rules.topN[result.level] ?? result.picks.length)
+            .map((p) => ({ ...p, signals: withLiveQuote(p.signals, quotes?.[p.symbol], fetchedAt) }));
         const value = (p: (typeof shown)[number]) => (sort === 'rank' ? -p.rank : sort === 'total' ? p.total : p.factors[sort].score);
         // Pinned cards come first; each keeps its own rank number
         return [...shown].sort((a, b) => Number(pinned.has(b.symbol)) - Number(pinned.has(a.symbol)) || value(b) - value(a) || a.rank - b.rank);
-    }, [result, rules.topN, sort, pinned]);
+    }, [result, quotes, rules.topN, sort, pinned]);
 
     // One marker per source, in order of first appearance on the cards, then on the reference cards
     const marks = useMemo(() => buildSourceMarks([
