@@ -10,6 +10,7 @@ from . import config
 
 ENDPOINT = "/api/internal/signals"
 IDLE_SECONDS = 30 * 60
+RETRY_SECONDS = 5 * 60
 SLICE_TIMEOUT = 150
 
 log = logging.getLogger("collect_signals")
@@ -22,8 +23,8 @@ def next_wait(client: httpx.Client) -> float:
         response.raise_for_status()
         progress = response.json()
     except (httpx.HTTPError, ValueError) as exc:
-        log.error("daily signals failed, next try in %d min: %s", IDLE_SECONDS // 60, exc)
-        return IDLE_SECONDS
+        log.error("daily signals failed, next try in %d min: %s", RETRY_SECONDS // 60, exc)
+        return RETRY_SECONDS
     log.info("daily signals %s: %s/%s", progress["date"], progress["done"], progress["total"])
     return IDLE_SECONDS if progress["complete"] else 0
 

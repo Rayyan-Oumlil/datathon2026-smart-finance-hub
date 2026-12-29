@@ -73,7 +73,7 @@ def test_a_used_up_plan_is_told_apart_from_a_failure(monkeypatch, table):
 @pytest.mark.parametrize("answer, wait", [
     (httpx.Response(200, json={"date": "2026-12-29", "done": 40, "total": 216, "complete": False}), 0),
     (httpx.Response(200, json={"date": "2026-12-29", "done": 216, "total": 216, "complete": True}), collect_signals.IDLE_SECONDS),
-    (httpx.Response(502, json={"error": "providers down"}), collect_signals.IDLE_SECONDS),
+    (httpx.Response(502, json={"error": "providers down"}), collect_signals.RETRY_SECONDS),
 ])
 def test_the_collector_goes_on_until_the_day_is_complete(answer, wait):
     with httpx.Client(transport=httpx.MockTransport(lambda request: answer)) as client:
