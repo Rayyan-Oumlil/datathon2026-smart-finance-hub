@@ -34,7 +34,7 @@
   "export": "Export JSON",
   "reload": "Reload",
   "loading": "Loading the rows…",
-  "empty": "No row matches this filter.",
+  "empty": "Nothing here yet for this selection. Each thing you or the agent do adds a row.",
   "error": "The rows cannot be read right now.",
   "count": "{count, plural, =0 {no row} one {# row} other {# rows}}",
   "columns": {

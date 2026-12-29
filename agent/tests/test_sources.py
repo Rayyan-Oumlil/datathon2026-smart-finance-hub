@@ -1,5 +1,5 @@
 from app import sources
-from tests.stub_web import ENB, FETCHED, TSLA, conflict_check
+from tests.stub_web import ENB, FETCHED, TSLA, conflict_check, explain_pick
 
 RESULTS = [
     {"endpoint": "/api/internal/tools/conflict-check", "result": conflict_check({"symbol": "TSLA"})},
@@ -33,6 +33,13 @@ def test_only_values_stated_in_the_reply_are_returned():
 def test_a_value_of_another_symbol_is_not_attributed():
     kept = sources.relevant(sources.collect(RESULTS), "Something costs 41.75 today.")
     assert kept == []
+
+
+def test_an_explanation_cites_the_logged_run_it_was_read_from():
+    result = explain_pick({"symbol": "ENB"})
+    found = sources.collect([{"endpoint": "/api/internal/tools/explain-pick", "result": result}], "fr")
+    kept = sources.relevant(found, "Enbridge est au rang 2.", "fr")
+    assert kept == [{"label": "Journal de décision de la liste", "source": "snap_stub", "fetchedAt": FETCHED}]
 
 
 def test_no_tool_results_no_sources():

@@ -39,6 +39,7 @@ XRAY_GROUP_LABEL = {"en": "X-ray figures", "fr": "Chiffres de la radiographie"}
 XRAY_SOURCE_PREFIX = "derived (xray-v1)"
 XRAY_NAMED = 3
 GLOSSARY_LABEL = {"en": "Glossary: {title}", "fr": "Glossaire : {title}"}
+DECISION_LOG_LABEL = {"en": "Watchlist decision log", "fr": "Journal de décision de la liste"}
 VALUE_LABEL = {"en": "value", "fr": "valeur"}
 
 
@@ -79,6 +80,9 @@ def collect(tool_results: list, locale: str = "en") -> list[dict]:
 
     for item in tool_results:
         walk(item["result"], None, None)
+        if item["endpoint"].endswith("explain-pick") and item["result"].get("computedAt"):
+            found.append({"label": DECISION_LOG_LABEL.get(locale, DECISION_LOG_LABEL["en"]), "always": True,
+                          "source": item["result"]["snapshotId"], "fetchedAt": item["result"]["computedAt"]})
     return found
 
 
@@ -96,7 +100,9 @@ def relevant(collected: list[dict], reply: str, locale: str = "en") -> list[dict
     kept, seen = [], set()
     # Values that carry a symbol come first, so a repeat of the same value without one is dropped.
     for item in sorted(collected, key=lambda entry: not entry.get("symbol")):
-        if "document" in item:
+        if item.get("always"):  # the whole explanation was read from it, stated figures or not
+            used = True
+        elif "document" in item:
             short_title = item["document"].split(" (")[0]
             used = item["source"] in reply or _mentions(reply, short_title)
         elif item["symbol"] and not _mentions(reply, item["symbol"]):

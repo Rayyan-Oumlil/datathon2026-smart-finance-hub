@@ -39,7 +39,7 @@ export default function ProposalDock({ kind, page, preview, change, outcome, str
 
     return (
         <section role="region" aria-label={t('dock.region')} className="card overflow-hidden border-brand/50 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="flex items-center gap-3 px-4 py-3">
+            <div className="flex items-center gap-3 px-4 py-3 max-lg:ps-14">
                 <span aria-hidden className={cn('grid size-9 flex-none place-items-center rounded-full text-white', change === 'applied' ? 'bg-up' : decided ? 'bg-faint' : 'bg-brand')}>
                     {change === 'applied' ? <Check className="size-[18px]" /> : decided ? <X className="size-[18px]" /> : <Sparkles className="size-[18px]" />}
                 </span>
