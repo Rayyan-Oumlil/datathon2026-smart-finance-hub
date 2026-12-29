@@ -67,7 +67,7 @@ Puis, dans un second terminal, démarrer le service d'agent comme décrit à l'�
 ## Limites connues
 
 - Les valeurs de `rules/v1.json` sont des premières valeurs non éprouvées.
-- Le site n'a pas de connexion et tous les visiteurs partagent un utilisateur de démonstration ; ne pas diffuser largement le lien.
+- Le site n'a pas de connexion et chaque navigateur reçoit sa propre session (profil, portefeuille et journal séparés) ; ne pas diffuser largement le lien.
 - Les données gratuites (Finnhub, TMX Money, Kraken, Yahoo) sont réservées à un usage non commercial : une démonstration, pas un produit.
 - Le rejeu de la radiographie ne compte que les variations de prix (pas les dividendes) ; la machine à voyager dans le temps réinvestit les dividendes : les deux chiffres ne sont pas comparables.
 - La confidentialité et les avis juridiques n'ont pas fait l'objet d'une revue légale.
