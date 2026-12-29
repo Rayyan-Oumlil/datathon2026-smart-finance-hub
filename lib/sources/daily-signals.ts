@@ -1,63 +1,94 @@
-// The signal snapshot is collected once a day and kept on disk (.data/cache/signals/YYYY-MM-DD.json), so the
-// watchlist never waits on a provider. When today's file is not there yet, the newest earlier one is served:
-// every value in it still carries the time it was really fetched, which is how its age is shown.
+// The day's signals, collected once for everyone and kept in the shared store, so a visitor never waits on a
+// provider and a restart loses nothing. Two documents: `signals` is the last complete set, the one served;
+// `signals-next` is the set being collected, a slice at a time, by the daily collector (collectDailySlice).
+// Until the new set is complete the previous one is served, flagged stale: every value in it still carries the
+// time it was really fetched, which is how its age is shown.
 
-import { readdir } from 'fs/promises';
-import path from 'path';
 import type { Sourced, SignalSet, UniverseEntry } from '@/lib/domain/types';
-import { cacheDir, readJsonFile, writeJsonFile } from './cache';
+import { readShared, writeShared } from '@/lib/store';
 import { collectSignals, type CollectOptions } from './signals';
 
 export type DailySignals = {
-    date: string;               // the day the file was collected for (Toronto date)
+    date: string;               // the day the set was collected for (Toronto date)
     collectedAt: string;
-    stale: boolean;             // true when the file is from an earlier day
+    stale: boolean;             // true when the set is from an earlier day
     fxUsdCad?: Sourced;
     signals: SignalSet[];
 };
-type DailyFile = Omit<DailySignals, 'stale'>;
+type DailySet = Omit<DailySignals, 'stale'>;
+export type SliceProgress = { date: string; done: number; total: number; complete: boolean };
 
-const signalsDir = () => path.join(cacheDir(), 'signals');
-const fileFor = (date: string) => path.join(signalsDir(), `${date}.json`);
+const SERVED = 'signals';
+const NEXT = 'signals-next';
+// Below this share of prices the providers were down: the set served now is better than the new one
+const MIN_PRICED = 0.8;
 
 // The day turns over with the Toronto market, not at midnight UTC
 export const marketDate = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(now);
 
-async function newestFile(upTo: string): Promise<DailyFile | null> {
-    const names = await readdir(signalsDir()).catch(() => [] as string[]);
-    const dates = names.filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).map((name) => name.slice(0, 10)).filter((date) => date <= upTo).sort();
-    for (const date of dates.reverse()) {
-        const file = await readJsonFile<DailyFile>(fileFor(date));
-        if (file && Array.isArray(file.signals)) return file;
-    }
-    return null;
-}
+/** The day of the set being served, or null when there is none yet. */
+export const servedDate = async (): Promise<string | null> => (await readShared<DailySet>(SERVED))?.date ?? null;
 
-/** Collects every entry now and writes today's file. Used to warm the cache before the demo. */
+/** Collects every entry now and serves the result as today's set. */
 export async function refreshDailySignals(entries: UniverseEntry[], options: CollectOptions = {}): Promise<DailySignals> {
     const collected = await collectSignals(entries, options);
-    const file: DailyFile = { date: marketDate(), collectedAt: new Date().toISOString(), ...collected };
-    await writeJsonFile(fileFor(file.date), file);
-    return { ...file, stale: false };
+    const set: DailySet = { date: marketDate(), collectedAt: new Date().toISOString(), ...collected };
+    await writeShared(SERVED, set);
+    return { ...set, stale: false };
 }
 
 /**
- * Signals for these entries, in their order: from today's file, else from the newest earlier file (stale: true),
- * else collected now. Entries a file does not hold are collected now, and added to the file when it is today's.
+ * Signals for these entries, in their order, from the set being served (stale: true when it is an earlier day's);
+ * collected now when there is none yet. Entries the set does not hold are collected now, and added when it is today's.
  */
 export async function loadDailySignals(entries: UniverseEntry[], options: CollectOptions = {}): Promise<DailySignals> {
-    const today = marketDate();
-    const file = await newestFile(today);
-    if (!file) return refreshDailySignals(entries, options);
+    const served = await readShared<DailySet>(SERVED);
+    if (!served) return refreshDailySignals(entries, options);
 
-    const held = new Map(file.signals.map((set) => [set.symbol, set]));
+    const today = marketDate();
+    const held = new Map(served.signals.map((set) => [set.symbol, set]));
     const absent = entries.filter((entry) => !held.has(entry.symbol));
-    if (absent.length > 0) {
-        const fresh = await collectSignals(absent, options);
-        for (const set of fresh.signals) held.set(set.symbol, set);
-        file.fxUsdCad ??= fresh.fxUsdCad;
-        if (file.date === today) await writeJsonFile(fileFor(today), { ...file, signals: [...held.values()] });
+    const fresh = absent.length > 0 ? await collectSignals(absent, options) : undefined;
+    for (const set of fresh?.signals ?? []) held.set(set.symbol, set);
+    const full: DailySet = { ...served, fxUsdCad: served.fxUsdCad ?? fresh?.fxUsdCad, signals: [...held.values()] };
+    if (fresh && full.date === today) await writeShared(SERVED, full);
+    // The list row may have been edited since the set was collected; the caller's entry is the current one
+    return { ...full, stale: full.date !== today, signals: entries.map((entry) => ({ ...held.get(entry.symbol)!, entry })) };
+}
+
+/**
+ * Collects as many of the day's missing entries as fit in budgetMs, keeps them, and serves the new set once it is
+ * whole. Called again until complete, by one collector at a time; a call after a restart goes on where it stopped.
+ */
+export async function collectDailySlice(universe: UniverseEntry[], budgetMs: number, options: CollectOptions = {}): Promise<SliceProgress> {
+    const date = marketDate();
+    const total = universe.length;
+    const missingFrom = (set: DailySet | null) => {
+        const held = new Set(set?.signals.map(({ symbol }) => symbol));
+        return universe.filter((entry) => !held.has(entry.symbol));
+    };
+    const served = await readShared<DailySet>(SERVED);
+    if (served?.date === date && missingFrom(served).length === 0) return { date, done: total, total, complete: true };
+
+    const started = await readShared<DailySet>(NEXT);
+    const before = started?.date === date ? started : null;
+    const slice = await collectSignals(missingFrom(before), { ...options, until: Date.now() + budgetMs });
+    const next: DailySet = {
+        date,
+        collectedAt: new Date().toISOString(),
+        fxUsdCad: slice.fxUsdCad ?? before?.fxUsdCad,
+        signals: [...(before?.signals ?? []), ...slice.signals],
+    };
+    const left = missingFrom(next).length;
+    if (left > 0) {
+        await writeShared(NEXT, next);
+        return { date, done: total - left, total, complete: false };
     }
-    // The list row may have been edited since the file was written; the caller's entry is the current one
-    return { ...file, stale: file.date !== today, signals: entries.map((entry) => ({ ...held.get(entry.symbol)!, entry })) };
+    const priced = next.signals.filter((set) => set.price).length;
+    if (priced < total * MIN_PRICED) {
+        await writeShared(NEXT, { ...next, signals: next.signals.filter((set) => set.price) });
+        throw new Error(`daily signals: only ${priced} of ${total} entries have a price; the previous set stays`);
+    }
+    await writeShared(SERVED, next);
+    return { date, done: total, total, complete: true };
 }

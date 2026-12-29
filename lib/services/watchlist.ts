@@ -1,11 +1,11 @@
-// The smart watchlist as a service: build a run (in the background, a cold signal cache can take minutes), log it
+// The smart watchlist as a service: build a run (in the background, a first collection can take minutes), log it
 // whole to the decision log, and serve the day's run from that log. The ranking itself is lib/watchlist.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { getAppLocale } from '@/i18n/locale';
 import type { Candidate, DecisionLogEntry, TextRef, FilterCheck, Pick as WatchlistPick, ProfileConfig, SignalSet, Snapshot, Sourced, WatchlistResult } from '@/lib/domain/types';
 import { RULES, RULES_VERSION, RULE_VERSIONS } from '@/lib/rules';
-import { loadDailySignals, marketDate, refreshDailySignals } from '@/lib/sources/daily-signals';
+import { loadDailySignals, marketDate, servedDate } from '@/lib/sources/daily-signals';
 import { currentScope, type Scope } from '@/lib/session';
 import { appendDecision, getDecision, getProfile, readState, updateState, type AppState } from '@/lib/store';
 import { getEntry, getUniverse } from '@/lib/universe';
@@ -60,6 +60,7 @@ export type WatchlistView = {
 };
 
 const RETRY_AFTER_FAILURE_MS = 60_000;
+const BUILD_WAIT_MS = 25_000;
 type Build = { promise: Promise<void>; progress: BuildProgress };
 // One entry per scope (session generation): a visitor's build, last run and failure are never another's.
 // The watchlist runs, its pointer and its state all belong to the scope id, which reads the profile and the holdings.
@@ -129,9 +130,8 @@ async function build(scope: Scope, profile: ProfileConfig, progress: BuildProgre
     progress.total = entries.length;
     const onProgress = (done: number, total: number, symbol: string) => Object.assign(progress, { done, total, symbol });
 
-    // The day's signals are collected once: a second run on the same day reads the same file
-    let daily = await loadDailySignals(entries, { onProgress });
-    if (daily.stale) daily = await refreshDailySignals(entries, { onProgress }).catch(() => daily);
+    // The day's signals are collected once for everyone (lib/sources/daily-signals): a run only reads them
+    const daily = await loadDailySignals(entries, { onProgress });
 
     progress.stage = 'ranking';
     const now = new Date().toISOString();
@@ -278,7 +278,8 @@ export async function getWatchlist(locale?: Locale, scope?: Scope): Promise<Watc
     const pointer = (state.watchlist as StoredWatchlist).lastRun;
     if (pointer && pointer.date === marketDate() && pointer.profileHash === hash) {
         const payload = (await lastRun(s))?.payload as RunPayload | undefined;
-        if (payload) {
+        // A run made on an earlier day's signals is replaced once today's are there
+        if (payload && !(payload.signalsStale && (await servedDate()) === marketDate())) {
             // Dismissed symbols are hidden here; they stay in the logged run
             const hidden = new Set(dismissed);
             const result = renderRun({ ...payload.result, picks: payload.result.picks.filter((pick) => !hidden.has(pick.symbol)) }, lang);
@@ -423,6 +424,24 @@ export function buildStatus(scope?: Pick<Scope, 'scopeId'>): { building: boolean
     const all = [...builds().values()];
     if (all.length === 0) return { building: false, progress: null, promise: null };
     return { building: true, progress: all[0].progress, promise: Promise.all(all.map((b) => b.promise)).then(() => undefined) };
+}
+
+/** getWatchlist for a request: waits for a build it started, because a serverless instance stops once it has answered. */
+export async function awaitWatchlist(locale?: Locale, scope?: Scope, maxMs = BUILD_WAIT_MS): Promise<WatchlistView> {
+    const s = await scopeOr(scope);
+    const view = await getWatchlist(locale, s);
+    if (!view.building) return view;
+    await waitForBuild(s, maxMs);
+    return getWatchlist(locale, s);
+}
+
+/** Resolves when the scope's build has settled, or after maxMs. */
+export async function waitForBuild(scope: Pick<Scope, 'scopeId'>, maxMs = BUILD_WAIT_MS): Promise<void> {
+    const running = builds().get(scope.scopeId)?.promise;
+    if (!running) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([running, new Promise<void>((resolve) => { timer = setTimeout(resolve, maxMs); })]);
+    clearTimeout(timer);
 }
 
 /** Test helper: forgets the runs held in memory and any build state. */

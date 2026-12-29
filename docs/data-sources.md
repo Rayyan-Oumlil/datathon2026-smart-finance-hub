@@ -21,7 +21,7 @@ Each value is a `Sourced` record (`lib/domain/types.ts`):
 
 Caching (`lib/sources/cache.ts`): quotes for 60 seconds; profiles, metrics, daily closes, yields, the exchange rate and news counts for 24 hours. In memory and on disk under `DATA_CACHE_DIR` or `.data/cache`. If a provider fails at refresh and an older value exists, the older value is returned with its original `fetchedAt` and a note saying so.
 
-The daily snapshot (`lib/sources/daily-signals.ts`) is one file per Toronto day, `.data/cache/signals/YYYY-MM-DD.json`. If today's file does not exist, the newest earlier file is served and flagged stale.
+The daily signals (`lib/sources/daily-signals.ts`) are collected once per Toronto day for the whole universe and kept in the profile table, one compressed item (`shared#signals`) that every visitor's watchlist reads. `python -m app.collect_signals` (agent image) asks the web app for one 45-second slice at a time (`POST /api/internal/signals`) until the day is complete; each slice is stored, so a restart goes on where it stopped. Until the new set is whole, the previous one is served and flagged stale. A set where fewer than 80% of the entries have a price is refused.
 
 ## Finnhub
 

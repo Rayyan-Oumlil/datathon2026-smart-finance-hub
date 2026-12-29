@@ -9,3 +9,4 @@ export type { AgentActionQuery, NewAgentAction } from './agent-action-log';
 export { MAX_STATE_BYTES, StateTooLargeError, emptyState, fitState, readState, seedState, updateState } from './app-state';
 export type { AppState, LayoutWidget, PendingPreview, SavedLayout, StateScope, WatchlistState } from './app-state';
 export { readSessionItem, writeSessionItem } from './session-record';
+export { readShared, writeShared } from './shared-doc';

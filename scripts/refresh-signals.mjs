@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Warms the daily signal cache for the whole universe, so the watchlist never waits on a provider.
-// Run: node scripts/refresh-signals.mjs [--symbols AAPL,RY.TO]
+// Collects the day's signals for the whole universe into the store, so the watchlist never waits on a provider.
+// Run: node scripts/refresh-signals.mjs   (a deployment uses agent/app/collect_signals.py instead)
 // A full cold pass takes several minutes: Finnhub allows 60 calls a minute and a US stock needs 4.
 import 'dotenv/config';
 import { build } from 'esbuild';
@@ -17,7 +17,7 @@ const outfile = path.join(root, '.data', 'refresh-signals.bundle.mjs');
 await mkdir(path.dirname(outfile), { recursive: true });
 await build({
     stdin: {
-        contents: `export { getUniverse } from '@/lib/universe'; export { marketDate, refreshDailySignals } from '@/lib/sources/daily-signals'; export { collectSignals } from '@/lib/sources/signals'; export { cacheDir, readJsonFile, writeJsonFile } from '@/lib/sources/cache';`,
+        contents: `export { getUniverse } from '@/lib/universe'; export { refreshDailySignals } from '@/lib/sources/daily-signals';`,
         resolveDir: root,
         loader: 'ts',
     },
@@ -28,15 +28,13 @@ await build({
     outfile,
     logLevel: 'error',
 });
-const { getUniverse, marketDate, refreshDailySignals, collectSignals, cacheDir, readJsonFile, writeJsonFile } = await import(`${pathToFileURL(outfile).href}?t=${Date.now()}`);
+const { getUniverse, refreshDailySignals } = await import(`${pathToFileURL(outfile).href}?t=${Date.now()}`);
 
-const only = process.argv.includes('--symbols') ? new Set(process.argv[process.argv.indexOf('--symbols') + 1].toUpperCase().split(',')) : null;
-const entries = getUniverse().filter((entry) => !only || only.has(entry.symbol));
 
 const started = Date.now();
 const elapsed = () => `${Math.round((Date.now() - started) / 1000)} s`;
 const failures = new Map();     // 'Finnhub quote' -> symbols it failed for
-console.log(`collecting signals for ${entries.length} entries ...`);
+console.log(`collecting signals for ${getUniverse().length} entries ...`);
 
 const options = {
     onProgress: (done, total, symbol) => {
@@ -49,20 +47,7 @@ const options = {
     },
 };
 
-// A full pass replaces the day's file. A partial pass (--symbols) replaces only its symbols in today's file:
-// rewriting the file with them alone would drop every entry already collected today.
-async function refreshSome() {
-    const date = marketDate();
-    const file = path.join(cacheDir(), 'signals', `${date}.json`);
-    const held = await readJsonFile(file);
-    if (!held || !Array.isArray(held.signals)) return refreshDailySignals(entries, options);
-    const fresh = await collectSignals(entries, options);
-    const merged = { ...held, fxUsdCad: fresh.fxUsdCad ?? held.fxUsdCad, signals: [...held.signals.filter((set) => !only.has(set.symbol)), ...fresh.signals] };
-    await writeJsonFile(file, merged);
-    console.log(`  today's file keeps its ${merged.signals.length - fresh.signals.length} other entries`);
-    return { ...merged, signals: fresh.signals };
-}
-const daily = only ? await refreshSome() : await refreshDailySignals(entries, options);
+const daily = await refreshDailySignals(getUniverse(), options);
 
 const missing = new Map();      // signal name -> symbols without it
 for (const set of daily.signals) {

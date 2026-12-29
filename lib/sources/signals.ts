@@ -14,6 +14,7 @@ import { annualizedVolatility } from './volatility';
 
 export type CollectOptions = {
     concurrency?: number;                                                   // candidates in progress at once (default 4)
+    until?: number;                                                         // start no candidate after this time (ms); the result then holds only those started
     onProgress?: (done: number, total: number, symbol: string) => void;
     onError?: (symbol: string, what: string, error: unknown) => void;      // a provider refused or failed; the value goes to missing
 };
@@ -200,7 +201,7 @@ export async function collectSignals(entries: UniverseEntry[], options: CollectO
     let next = 0;
     let done = 0;
     const worker = async () => {
-        while (next < entries.length) {
+        while (next < entries.length && Date.now() < (options.until ?? Infinity)) {
             const index = next++;
             const entry = entries[index];
             // A failure nobody foresaw must not sink the other candidates: this one comes back with everything missing
@@ -214,5 +215,5 @@ export async function collectSignals(entries: UniverseEntry[], options: CollectO
         }
     };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(options.concurrency ?? 4, entries.length)) }, worker));
-    return { signals, fxUsdCad: run.fx };
+    return { signals: signals.slice(0, next), fxUsdCad: run.fx };
 }
