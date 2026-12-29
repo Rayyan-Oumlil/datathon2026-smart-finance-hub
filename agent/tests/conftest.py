@@ -5,6 +5,7 @@ import pytest
 # Unit tests never reach AWS or the real table.
 os.environ["GUARDRAIL_ID"] = ""
 os.environ["MEMORY_ID"] = ""
+os.environ["CHAT_DAILY_LIMIT"] = ""
 os.environ["MEMORY_PREFERENCES"] = ""
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 

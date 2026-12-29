@@ -39,6 +39,27 @@ def safe_refusal(locale: str) -> str:
     return SAFE_REFUSALS.get(locale, SAFE_REFUSAL)
 
 
+# Fixed replies when no model answered: the service says what happened instead of a refusal about the question.
+NOTICES = {
+    "daily_limit": {
+        "en": "The assistant has reached its limit of messages for today. It is back tomorrow; everything else in the app still works.",
+        "fr": "L'assistant a atteint sa limite de messages pour aujourd'hui. Il revient demain; le reste de l'application fonctionne toujours.",
+    },
+    "ai_limit": {
+        "en": "The assistant is at its usage limit for now. Try again in a few hours; everything else in the app still works.",
+        "fr": "L'assistant a atteint sa limite d'utilisation pour le moment. Réessayez dans quelques heures; le reste de l'application fonctionne toujours.",
+    },
+    "unavailable": {
+        "en": "The assistant could not answer this time. Send your message again in a moment.",
+        "fr": "L'assistant n'a pas pu répondre cette fois-ci. Renvoyez votre message dans un instant.",
+    },
+}
+
+
+def notice(kind: str, locale: str) -> str:
+    return NOTICES[kind][locale]
+
+
 # Inflections checked on top of the listed word itself. Keyed by the word as written in rules/v1.json, or in
 # the judgement lists below.
 INFLECTIONS = {

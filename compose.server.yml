@@ -1,0 +1,49 @@
+# The private server deployment: agent and DynamoDB Local on a VPS, the web app on Vercel (service `app` is off).
+# agent.env sets CHAT_DAILY_LIMIT, the shared daily cap on assistant messages.
+name: financehub
+services:
+  agent:
+    build: { context: ., dockerfile: agent/Dockerfile }
+    command: ["python", "-m", "app.main"]
+    restart: unless-stopped
+    mem_limit: 1g
+    env_file: [agent.env]
+    networks:
+      default: {}
+      edge: { aliases: [financehub-agent] }
+    depends_on: [dynamodb]
+  # Keeps the day's market signals fresh in the store (agent/app/collect_signals.py)
+  signals:
+    image: financehub-agent
+    command: ["python", "-m", "app.collect_signals"]
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: [agent.env]
+    depends_on: [agent]
+  app:
+    profiles: ["off"]
+    build: { context: ., args: { NEXT_PUBLIC_DATA_MODE: cached } }
+    restart: unless-stopped
+    mem_limit: 1g
+    env_file: [.env]
+    environment:
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: us-east-1
+    networks:
+      default: {}
+      edge: { aliases: [financehub-web] }
+    depends_on: [dynamodb]
+  dynamodb:
+    image: amazon/dynamodb-local
+    restart: unless-stopped
+    user: root
+    mem_limit: 512m
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/data"]
+    volumes: [ddb:/data]
+    networks:
+      default: {}
+      edge: { aliases: [financehub-db] }
+volumes: { ddb: {} }
+networks: { edge: { external: true, name: px-finance } }

@@ -15,6 +15,10 @@ SERVER = "app"
 MAX_TURNS = 12
 
 
+class AiLimitReached(RuntimeError):
+    """The Claude plan is used up for now. Asking again at once cannot help."""
+
+
 def enabled() -> bool:
     return config.env("LLM_PROVIDER") == "claude"
 
@@ -42,12 +46,20 @@ async def _run(model: str, system: str, tools: list, prompt: str) -> ResultMessa
         setting_sources=[],
         permission_mode="dontAsk",
         max_turns=MAX_TURNS,
+        # Short answers from tool results: long reasoning only adds waiting time
+        effort="low",
         cwd=tempfile.gettempdir(),
     )
     result = None
     async for message in query(prompt=prompt, options=options):
         if isinstance(message, ResultMessage):
             result = message
+    return checked(result)
+
+
+def checked(result: ResultMessage | None) -> ResultMessage:
+    if result is not None and result.is_error and result.api_error_status == 429:
+        raise AiLimitReached(result.result)
     if result is None or result.is_error:
         raise RuntimeError(f"Claude gave no answer: {getattr(result, 'subtype', 'no result')}")
     return result

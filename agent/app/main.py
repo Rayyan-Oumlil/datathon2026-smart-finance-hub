@@ -5,7 +5,7 @@ import time
 
 from bedrock_agentcore import BedrockAgentCoreApp
 
-from . import checks, config, memory, orchestrator, prompts, sources, stream, trace
+from . import checks, claude_llm, config, daily_limit, memory, orchestrator, prompts, sources, stream, trace
 
 app = BedrockAgentCoreApp()
 
@@ -189,6 +189,9 @@ def handle(payload, on_event=None) -> dict:
     token = trace.start(current)
     guardrail_results = []
     try:
+        if not daily_limit.take():
+            current.log("error", "writer", result={"error": "daily_limit"})
+            return response(current, checks.notice("daily_limit", current.locale), True, [])
         use_memory(current)
         system_prompt = prompts.render("orchestrator", current.context)
         current.log("prompt_built", "writer", promptSha256=trace.sha256(system_prompt), dataUsed={
@@ -215,7 +218,8 @@ def handle(payload, on_event=None) -> dict:
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
         print(f"request {current.action_id} failed: {error}", file=sys.stderr)
         current.log("error", "writer", result={"error": error})
-        return response(current, checks.safe_refusal(current.locale), True, guardrail_results, error)
+        kind = "ai_limit" if isinstance(exc, claude_llm.AiLimitReached) else "unavailable"
+        return response(current, checks.notice(kind, current.locale), True, guardrail_results, error)
     finally:
         trace._current.reset(token)
 

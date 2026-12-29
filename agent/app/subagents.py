@@ -74,6 +74,8 @@ def run_subagent(name: str, task: str) -> str:
                     callback_handler=None,
                 )
                 return message_text(agent(task).message) or "No answer from this specialist: treat the data as unavailable."
+            except claude_llm.AiLimitReached:
+                raise
             except Exception as exc:
                 done["ok"] = False
                 current.log("error", result={"error": type(exc).__name__, "detail": str(exc)[:300]})

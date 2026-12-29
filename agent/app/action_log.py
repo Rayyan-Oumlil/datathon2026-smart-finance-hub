@@ -17,16 +17,19 @@ from . import config
 _table = None
 
 
+def resource():
+    return boto3.resource(
+        "dynamodb",
+        region_name=config.region(),
+        endpoint_url=config.env("DYNAMODB_ENDPOINT") or None,
+        config=Config(connect_timeout=2, read_timeout=3, retries={"max_attempts": 2}),
+    )
+
+
 def table():
     global _table
     if _table is None:
-        resource = boto3.resource(
-            "dynamodb",
-            region_name=config.region(),
-            endpoint_url=config.env("DYNAMODB_ENDPOINT") or None,
-            config=Config(connect_timeout=2, read_timeout=3, retries={"max_attempts": 2}),
-        )
-        _table = resource.Table(config.env("AGENT_ACTION_LOG_TABLE", "agent_action_log"))
+        _table = resource().Table(config.env("AGENT_ACTION_LOG_TABLE", "agent_action_log"))
     return _table
 
 
