@@ -7,7 +7,6 @@ import { TEST_SCOPE } from '@/__tests__/test-user';
 import { buildProfile } from '@/lib/rules/profile';
 import { putProfile } from '@/lib/store';
 import { resetMemoryStore } from '@/lib/store/memory';
-import { resetPortfolioCache } from '@/lib/services/portfolio';
 import { resetWatchlistMemory } from '@/lib/services/watchlist';
 import { NOW, market } from './market-stub';
 
@@ -27,7 +26,6 @@ export function answers(over: Partial<OnboardingAnswers> = {}): OnboardingAnswer
 export async function freshWorld(withProfile = true): Promise<void> {
     process.env.APP_STATE_FILE = path.join(mkdtempSync(path.join(os.tmpdir(), 'services-test-')), 'app-state.json');
     resetMemoryStore();
-    resetPortfolioCache();
     resetWatchlistMemory();
     market.prices = { AAPL: { value: 100, currency: 'USD', change: 10 }, 'RY.TO': { value: 50, currency: 'CAD', change: 0 }, BTC: { value: 90000, currency: 'CAD' } };
     market.fx = 1.42;

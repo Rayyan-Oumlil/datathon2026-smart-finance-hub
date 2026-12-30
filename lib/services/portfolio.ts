@@ -13,7 +13,6 @@ import { appendDecision, getProfile, listDecisions } from '@/lib/store';
 import { getEntry } from '@/lib/universe';
 import { checkProfileConflict } from '@/lib/watchlist/conflict';
 import type { Locale } from '@/lib/watchlist/text';
-import { createViewCache } from './cache';
 import { ServiceError, round2 } from './errors';
 import { renderOr, renderText, serviceRef } from './text';
 import { dailyClosesFor, fxUsdCad, isTradable, liveQuote, signalsFor, toCad } from './quotes';
@@ -98,49 +97,22 @@ export function replayTrades(trades: SimulatedTrade[], startingCashCad: number =
     return { cashCad: round2(cashCad), startingCashCad, positions: [...positions.values()], trades };
 }
 
-// Reading the log means reading every row of the portfolio, so the trades are read once per process and each new
-// trade is added as it is appended. This process is the log's only writer. One entry per portfolio generation
-// (`${sessionId}:f${n}`): a portfolio reset moves to a new id, whose replay starts from the starting cash alone.
-const holder = globalThis as { __simulatedTrades?: Map<string, Promise<SimulatedTrade[]>>; __startingCash?: Map<string, Promise<number>>; __tradeQueue?: Promise<unknown> };
-// Each visitor adds an entry; the oldest are forgotten (and read again from the log if that visitor comes back)
-const MAX_CACHED_PORTFOLIOS = 1000;
+// Cash and positions are read from the log every time and never kept in memory: the site runs as several instances,
+// and a trade made through one of them must be seen by all the others.
+const holder = globalThis as { __tradeQueue?: Promise<unknown> };
 
-function loadTrades(portfolioUserId: string): Promise<SimulatedTrade[]> {
-    const cache = (holder.__simulatedTrades ??= new Map());
-    let trades = cache.get(portfolioUserId);
-    if (!trades) {
-        trades = listDecisions(portfolioUserId, { kind: 'simulated_trade' })
-            .then((rows) => rows.map((row) => (row.payload as { trade: SimulatedTrade }).trade))
-            .catch((error) => {
-                cache.delete(portfolioUserId);
-                throw error;
-            });
-        if (cache.size >= MAX_CACHED_PORTFOLIOS) cache.delete(cache.keys().next().value as string);
-        cache.set(portfolioUserId, trades);
-    }
-    return trades;
+async function loadTrades(portfolioUserId: string): Promise<SimulatedTrade[]> {
+    const rows = await listDecisions(portfolioUserId, { kind: 'simulated_trade' });
+    return rows.map((row) => (row.payload as { trade: SimulatedTrade }).trade);
 }
 
 // The amount a portfolio started with: the one its owner chose when creating it (a row of the same log, written once
-// by setStartingCash), or the rules file's starting cash when none was chosen. Read once per process, like the trades.
-function loadStartingCash(portfolioUserId: string): Promise<number> {
-    const cache = (holder.__startingCash ??= new Map());
-    let start = cache.get(portfolioUserId);
-    if (!start) {
-        start = listDecisions(portfolioUserId, { kind: 'user_action' })
-            .then((rows) => {
-                const chosen = [...rows].reverse().map((row) => row.payload as { action?: string; startingCashCad?: number })
-                    .find((payload) => payload?.action === 'portfolio_start');
-                return chosen && Number.isFinite(chosen.startingCashCad) && chosen.startingCashCad! > 0 ? round2(chosen.startingCashCad!) : STARTING_CASH;
-            })
-            .catch((error) => {
-                cache.delete(portfolioUserId);
-                throw error;
-            });
-        if (cache.size >= MAX_CACHED_PORTFOLIOS) cache.delete(cache.keys().next().value as string);
-        cache.set(portfolioUserId, start);
-    }
-    return start;
+// by setStartingCash), or the rules file's starting cash when none was chosen.
+async function loadStartingCash(portfolioUserId: string): Promise<number> {
+    const rows = await listDecisions(portfolioUserId, { kind: 'user_action' });
+    const chosen = [...rows].reverse().map((row) => row.payload as { action?: string; startingCashCad?: number })
+        .find((payload) => payload?.action === 'portfolio_start');
+    return chosen && Number.isFinite(chosen.startingCashCad) && chosen.startingCashCad! > 0 ? round2(chosen.startingCashCad!) : STARTING_CASH;
 }
 
 /**
@@ -158,15 +130,6 @@ export async function setStartingCash(amountCad: number, scope?: Scope): Promise
         ruleVersions: { rules: RULES_VERSION },
         payload: { action: 'portfolio_start', startingCashCad: amount, simulated: true },
     });
-    (holder.__startingCash ??= new Map()).set(s.portfolioUserId, Promise.resolve(amount));
-    views.clear();
-}
-
-/** Forgets the trades held in memory; the next read replays the log. */
-export function resetPortfolioCache(): void {
-    holder.__simulatedTrades = new Map();
-    holder.__startingCash = new Map();
-    views.clear();
 }
 
 const scopeOr = async (scope?: Scope): Promise<Scope> => scope ?? currentScope();
@@ -175,7 +138,7 @@ const scopeOr = async (scope?: Scope): Promise<Scope> => scope ?? currentScope()
 export async function getPortfolioState(scope?: Scope): Promise<Portfolio> {
     const { portfolioUserId } = await scopeOr(scope);
     const [trades, startingCash] = await Promise.all([loadTrades(portfolioUserId), loadStartingCash(portfolioUserId)]);
-    return replayTrades([...trades], startingCash);
+    return replayTrades(trades, startingCash);
 }
 
 // ---------------------------------------------------------------- view
@@ -337,15 +300,6 @@ export function renderTrade(trade: SimulatedTrade, locale: Locale): SimulatedTra
 // (`${sessionId}:f${n}`, from the signed session cookie), so a visitor only ever reads views computed from their
 // own trades. A view is reused for 10 s, served while it is refreshed up to 30 s, and dropped on every trade of
 // that generation (a rule firing trades through the same path); a reset moves the session to a new id.
-// The view keeps the time it was computed (valueCad.fetchedAt) and each price keeps its own fetchedAt.
-const views = createViewCache<PortfolioView>('portfolio-view', { softTtlMs: 10_000, hardTtlMs: 30_000, maxEntries: 500 });
-const viewKey = (portfolioUserId: string, locale: Locale) => `${portfolioUserId}|${locale}`;
-
-/** Drops the cached views of one portfolio generation (called after each trade). */
-export function invalidatePortfolioViews(portfolioUserId: string): void {
-    views.invalidatePrefix(`${portfolioUserId}|`);
-}
-
 /**
  * The simulated portfolio, valued now. Its notes, the trades' reasons and the names of the groups in bySector
  * (a sector, or ETF / Crypto / Other for a position with no sector) are in `locale` (default: the request's language).
@@ -353,8 +307,7 @@ export function invalidatePortfolioViews(portfolioUserId: string): void {
 export async function getPortfolio(locale?: Locale, scope?: Scope): Promise<PortfolioView> {
     const lang = locale ?? await getAppLocale();
     const s = await scopeOr(scope);
-    // A copy, so a caller changing its view cannot change another caller's
-    return structuredClone(await views.get(viewKey(s.portfolioUserId, lang), () => computePortfolio(lang, s)));
+    return computePortfolio(lang, s);
 }
 
 async function computePortfolio(lang: Locale, scope: Scope): Promise<PortfolioView> {
@@ -563,8 +516,6 @@ async function fill(input: TradeInput, locale: Locale, scope: Scope): Promise<Tr
         ruleVersions: { rules: RULES_VERSION, filters: RULES.filters.version },
         payload: { trade, unitPriceCad: unitCad, fxUsdCad: fx, conflicts, conflictDecisionId, cashBeforeCad: before.cashCad, simulated: true },
     });
-    (await loadTrades(scope.portfolioUserId)).push(trade);
-    invalidatePortfolioViews(scope.portfolioUserId);
     return { status: 'filled', trade, portfolio: await getPortfolioState(scope), conflicts, unitPriceCad: unitCad, fxUsdCad: fx ?? null };
 }
 

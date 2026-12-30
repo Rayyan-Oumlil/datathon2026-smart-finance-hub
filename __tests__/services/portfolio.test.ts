@@ -5,7 +5,7 @@ import type { SimulatedTrade } from '@/lib/domain/types';
 import { listDecisions } from '@/lib/store';
 import { getEntry } from '@/lib/universe';
 import { RULES, RULES_VERSION } from '@/lib/rules';
-import { getPortfolio, getPortfolioState, holdingsSummary, holdingsWithDetail, replayTrades, resetPortfolioCache, simulateTrade } from '@/lib/services/portfolio';
+import { getPortfolio, getPortfolioState, holdingsSummary, holdingsWithDetail, replayTrades, simulateTrade } from '@/lib/services/portfolio';
 import { freshWorld, market, sourced } from './helpers';
 
 vi.mock('@/lib/services/quotes', async (original) => (await import('./market-stub')).quotesMock(await original()));
@@ -54,7 +54,6 @@ describe('simulateTrade', () => {
         market.prices.AAPL = { value: 110, currency: 'USD', change: 10 };
         await filled({ symbol: 'AAPL', side: 'sell', quantity: 4 });                  // 4 x 110 x 1.42 = 624.80
 
-        resetPortfolioCache();      // what follows comes from the decision log alone
         const view = await getPortfolio('en');
         expect(view.cashCad).toBe(8204.8);
         expect(view.simulated).toBe(true);

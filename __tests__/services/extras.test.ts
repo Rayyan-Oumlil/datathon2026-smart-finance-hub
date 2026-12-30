@@ -44,8 +44,6 @@ describe('getToday', () => {
         await simulateTrade({ symbol: 'AAPL', side: 'buy', amountCad: 500, acknowledgeConflict: true }, 'en', TEST_SCOPE);
         market.prices.AAPL = { value: 110, currency: 'USD', change: 10 };
         news.articles = [article({}), article({ category: 'general' }), article({ url: 'javascript:alert(1)' })];
-        const { resetPortfolioCache } = await import('@/lib/services/portfolio');
-        resetPortfolioCache();
         const today = await getToday('en', TEST_SCOPE);
         expect(today.movers).toEqual([expect.objectContaining({ symbol: 'AAPL', dayChangeCad: 50 })]);
         expect(today.trades).toEqual([expect.objectContaining({ symbol: 'AAPL', side: 'buy' })]);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RULES } from '@/lib/rules';
 import { applyModelPortfolio, getModelPortfolios } from '@/lib/services/model-portfolio';
-import { getPortfolio, getPortfolioState, resetPortfolioCache, setStartingCash, simulateTrade } from '@/lib/services/portfolio';
+import { getPortfolio, getPortfolioState, setStartingCash, simulateTrade } from '@/lib/services/portfolio';
 import { freshWorld, market } from './helpers';
 
 vi.mock('@/lib/services/quotes', async (original) => (await import('./market-stub')).quotesMock(await original()));
@@ -31,7 +31,6 @@ describe('the amount a portfolio starts with', () => {
 
     it('survives a restart of the process: it is read back from the log', async () => {
         await applyModelPortfolio({ optionId: await firstOption(), amountCad: 3000 });
-        resetPortfolioCache();                                                   // the in-memory copies are gone
         expect((await getPortfolioState()).startingCashCad).toBe(3000);
     });
 
