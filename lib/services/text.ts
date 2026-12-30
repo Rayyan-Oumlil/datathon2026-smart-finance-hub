@@ -336,8 +336,9 @@ export const SERVICE_TEXT = defineCatalog({
         fr: () => 'la variation en % du jour n’est pas disponible',
     },
     'svc.rule.trade_reason': {
-        en: (p: { ruleId: string; fact: TextParam }) => `rule ${p.ruleId}: ${sub(p.fact, 'en')}`,
-        fr: (p: { ruleId: string; fact: TextParam }) => `règle ${p.ruleId} : ${sub(p.fact, 'fr')}`,
+        // The rule's id stays on the trade (ruleId); the sentence is for the visitor
+        en: (p: { fact: TextParam }) => `Your rule: ${sub(p.fact, 'en')}`,
+        fr: (p: { fact: TextParam }) => `Votre règle : ${sub(p.fact, 'fr')}`,
     },
     'svc.rule.note': {
         en: (p: { note: 'fired_once' | 'fired_today' | 'no_price' }) => ({ fired_once: 'already fired once', fired_today: 'already fired today', no_price: 'no price available; not evaluated' })[p.note],

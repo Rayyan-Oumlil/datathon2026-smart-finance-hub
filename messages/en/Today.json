@@ -7,5 +7,8 @@
   "news": "In the news: {symbol}",
   "newsNote": "Headlines about the largest move. They are not presented as its cause.",
   "noNewsAnswer": "The news source did not answer.",
-  "prices": "Prices: {source}."
+  "prices": "Prices: {source}.",
+  "unchanged": "No position has changed value yet. What was added during or after the session counts from the price it was added at.",
+  "unavailable": "The day’s change is not available for your positions right now.",
+  "newsNoteHeld": "Headlines about the largest company you hold."
 }

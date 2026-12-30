@@ -7,5 +7,8 @@
   "news": "Dans l’actualité : {symbol}",
   "newsNote": "Titres sur le plus grand mouvement. Ils ne sont pas présentés comme sa cause.",
   "noNewsAnswer": "La source d’actualités n’a pas répondu.",
-  "prices": "Prix : {source}."
+  "prices": "Prix : {source}.",
+  "unchanged": "Aucune position n’a encore changé de valeur. Ce qui a été ajouté pendant ou après la séance compte à partir du prix d’ajout.",
+  "unavailable": "La variation du jour n’est pas disponible pour vos positions pour le moment.",
+  "newsNoteHeld": "Titres sur la plus grande entreprise que vous détenez."
 }

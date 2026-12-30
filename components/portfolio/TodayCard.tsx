@@ -15,7 +15,7 @@ interface TodayCardProps {
     refreshKey: string;
 }
 
-/** What moved the simulated portfolio in the session, with headlines about the largest move. Nothing to say: no card. */
+/** What moved the simulated portfolio in the session, or why nothing did, with headlines. No position and no trade: no card. */
 export default function TodayCard({ refreshKey }: TodayCardProps) {
     const t = useTranslations('Today');
     const fmt = useFmt();
@@ -31,8 +31,8 @@ export default function TodayCard({ refreshKey }: TodayCardProps) {
     }, [refreshKey]);
 
     if (failure) return <p role="alert" className="px-1 text-[13px] text-down">{t('failed', { error: fmt.error(failure.error) })}</p>;
-    if (!today || (today.movers.length === 0 && today.trades.length === 0)) return null;
-    const { market, movers, trades, headlines } = today;
+    if (!today || (today.movers.length === 0 && today.trades.length === 0 && !today.quiet)) return null;
+    const { market, movers, quiet, trades, newsSymbol, headlines } = today;
     const day = formatDateTime(`${market.lastSession}T12:00:00Z`, fmt.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     const byRules = trades.filter((trade) => trade.origin === 'rule').length;
 
@@ -50,11 +50,12 @@ export default function TodayCard({ refreshKey }: TodayCardProps) {
                     ))}
                 </ul>
             )}
+            {quiet && <p className="text-[13.5px] text-foreground">{t(quiet)}</p>}
             {trades.length > 0 && <p className="text-[13.5px] text-muted-foreground">{t('trades', { count: trades.length, rules: byRules })}</p>}
             {headlines === null && <p className="text-[13px] text-faint">{t('noNewsAnswer')}</p>}
             {headlines && headlines.length > 0 && (
                 <div>
-                    <h3 className="kicker mb-2">{t('news', { symbol: movers[0].symbol })}</h3>
+                    <h3 className="kicker mb-2">{t('news', { symbol: newsSymbol ?? '' })}</h3>
                     <ul className="flex flex-col gap-2">
                         {headlines.map((headline) => (
                             <li key={headline.url} className="text-[13.5px]">
@@ -63,7 +64,7 @@ export default function TodayCard({ refreshKey }: TodayCardProps) {
                             </li>
                         ))}
                     </ul>
-                    <p className="mt-2 text-[12px] text-faint">{t('newsNote')}</p>
+                    <p className="mt-2 text-[12px] text-faint">{t(movers.length > 0 ? 'newsNote' : 'newsNoteHeld')}</p>
                 </div>
             )}
             {movers[0]?.price && <p className="text-[12px] text-faint">{t('prices', { source: fmt.sourceLine(movers[0].price) })}</p>}

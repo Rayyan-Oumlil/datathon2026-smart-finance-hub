@@ -279,7 +279,7 @@ async function evaluate(locale: Locale, scope: Scope): Promise<Omit<RuleEvaluati
             continue;
         }
         try {
-            const reasonRef = serviceRef('svc.rule.trade_reason', { ruleId: rule.id, fact: factRef });
+            const reasonRef = serviceRef('svc.rule.trade_reason', { fact: factRef });
             const outcome = await simulateTrade({ symbol: order.symbol, side: order.side, amountCad: order.amountCad, quantity: order.quantity, origin: 'rule', ruleId: rule.id, reason: renderText(reasonRef, 'en'), reasonRef }, locale, scope);
             if (outcome.status !== 'filled') throw new ServiceError(409, outcome.message);
             fired.push(outcome.trade);

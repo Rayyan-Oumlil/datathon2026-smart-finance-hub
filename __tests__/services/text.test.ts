@@ -107,7 +107,7 @@ const SAMPLES: { [K in ServiceTextKey]: Array<ServiceParams<K>> } = {
     ],
     'svc.rule.fact_change': [{ change: -5.5, value: -5, hit: true, relation: 'below' }, { change: 1.25, value: 2, hit: false, relation: 'above' }],
     'svc.rule.fact_no_change': [{}],
-    'svc.rule.trade_reason': [{ ruleId: 'rule_1', fact: ref('svc.rule.fact_price', { price: 98.2, value: 100, currency: 'USD', hit: true, relation: 'below' }) }],
+    'svc.rule.trade_reason': [{ fact: ref('svc.rule.fact_price', { price: 98.2, value: 100, currency: 'USD', hit: true, relation: 'below' }) }],
     'svc.rule.note': [{ note: 'fired_once' }, { note: 'fired_today' }, { note: 'no_price' }],
     'svc.rule.not_simulated': [{ fact: ref('svc.rule.fact_no_change'), why: ref('svc.rule.not_recorded') }],
     'svc.rule.not_recorded': [{}],
@@ -263,10 +263,10 @@ describe('routes in French', () => {
         const fact = testTrigger(saved, sourced(100, { currency: 'USD' }), undefined, 'fr');
         expect(fact).toMatchObject({ hit: true, fact: 'le cours de 100,00 USD était inférieur à 120,00 USD' });
         const { fired, checks } = await evaluateRules('fr');
-        expect(fired[0].reason).toBe(`règle ${saved.id}${NBSP}: le cours de 100,00 USD était inférieur à 120,00 USD`);
+        expect(fired[0].reason).toBe(`Votre règle${NBSP}: le cours de 100,00 USD était inférieur à 120,00 USD`);
         expect(checks[0].note).toBe('le cours de 100,00 USD était inférieur à 120,00 USD');
         expect((await evaluateRules('fr')).checks).toEqual([]);   // fired once, now paused
-        expect((await getPortfolio('en')).portfolio.trades[0].reason).toBe(`rule ${saved.id}: price 100.00 USD was below 120.00 USD`);
+        expect((await getPortfolio('en')).portfolio.trades[0].reason).toBe(`Your rule: price 100.00 USD was below 120.00 USD`);
     });
 
     it('layout and portfolio: titles, problems and notes in French', async () => {

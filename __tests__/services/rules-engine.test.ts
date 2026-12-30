@@ -54,7 +54,7 @@ describe('evaluateRules', () => {
         const rule = await createRule(below100);
         market.prices.AAPL = { value: 98.2, currency: 'USD' };
         const { fired } = await evaluateRules('en');
-        expect(fired).toEqual([expect.objectContaining({ symbol: 'AAPL', origin: 'rule', ruleId: rule.id, valueCad: 500, reason: `rule ${rule.id}: price 98.20 USD was below 100.00 USD`, simulated: true })]);
+        expect(fired).toEqual([expect.objectContaining({ symbol: 'AAPL', origin: 'rule', ruleId: rule.id, valueCad: 500, reason: `Your rule: price 98.20 USD was below 100.00 USD`, simulated: true })]);
         expect(fired[0].price.value).toBe(98.2);
         expect((await getPortfolioState()).cashCad).toBe(9500);
         expect(await listRules()).toEqual([expect.objectContaining({ id: rule.id, status: 'paused', lastFiredAt: fired[0].at })]);
@@ -74,7 +74,7 @@ describe('evaluateRules', () => {
         expect(at.checks.map((check) => check.note)).toEqual(['price 100.00 USD was not above 100.00 USD', 'change today 10.00% was not above 10.00%']);
         market.prices.AAPL = { value: 100.01, currency: 'USD', change: 10 };
         const past = await evaluateRules('en');
-        expect(past.fired).toEqual([expect.objectContaining({ ruleId: above.id, reason: `rule ${above.id}: price 100.01 USD was above 100.00 USD` })]);
+        expect(past.fired).toEqual([expect.objectContaining({ ruleId: above.id, reason: `Your rule: price 100.01 USD was above 100.00 USD` })]);
         expect(past.fired[0].price).toMatchObject({ value: 100.01, source: 'stub quotes', fetchedAt: expect.any(String) });
     });
 
@@ -107,7 +107,7 @@ describe('evaluateRules', () => {
         market.prices['RY.TO'] = { value: 60, currency: 'CAD' };
         const { fired, checks } = await evaluateRules('en');
         expect(checks.map((check) => check.ruleId)).toEqual([out.id]);
-        expect(fired).toEqual([expect.objectContaining({ symbol: 'RY.TO', side: 'sell', quantity: 4, valueCad: 240, reason: `rule ${out.id}: price 60.00 CAD was above 55.00 CAD` })]);
+        expect(fired).toEqual([expect.objectContaining({ symbol: 'RY.TO', side: 'sell', quantity: 4, valueCad: 240, reason: `Your rule: price 60.00 CAD was above 55.00 CAD` })]);
         expect((await getPortfolioState()).positions[0].quantity).toBe(6);
     });
 

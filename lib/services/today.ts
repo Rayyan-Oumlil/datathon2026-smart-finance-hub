@@ -1,5 +1,6 @@
 // "What changed today" on the simulated portfolio: read from the figures the Portfolio tab already shows, plus the
-// published headlines about the position that moved it most. No AI: every line can be checked against its source.
+// published headlines about the position that moved it most (or, when nothing moved, the largest company held).
+// No AI: every line can be checked against its source.
 
 import { getNews } from '@/lib/actions/finnhub.actions';
 import type { SimulatedTrade } from '@/lib/domain/types';
@@ -17,14 +18,18 @@ export type Headline = { title: string; url: string; source: string; at: string 
 export type Today = {
     market: { open: boolean; lastSession: string };
     movers: Mover[];
+    /** Why no mover is listed although positions are held; null when there are movers or no position. */
+    quiet: 'unchanged' | 'unavailable' | null;
     /** The simulated trades of the session's day, newest first. */
     trades: Array<Pick<SimulatedTrade, 'id' | 'symbol' | 'side' | 'origin' | 'valueCad'>>;
-    /** About the first mover. null: the news source did not answer. */
+    /** The holding the headlines are about. null when no holding has company news. */
+    newsSymbol: string | null;
+    /** null: the news source did not answer. */
     headlines: Headline[] | null;
 };
 
-async function headlinesFor(symbol: string | undefined): Promise<Headline[] | null> {
-    if (!symbol || !hasFinnhubCompanyData(symbol)) return [];
+async function headlinesFor(symbol: string | null): Promise<Headline[] | null> {
+    if (!symbol) return [];
     const articles = await getNews([symbol]).catch(() => null);
     // Without company news the source answers with general news, which says nothing about this symbol
     return articles && articles
@@ -43,5 +48,9 @@ export async function getToday(locale: Locale, scope?: Scope): Promise<Today> {
         .filter((trade) => marketDate(new Date(trade.at)) >= market.lastSession)
         .map(({ id, symbol, side, origin, valueCad }) => ({ id, symbol, side, origin, valueCad }))
         .reverse();
-    return { market, movers, trades, headlines: await headlinesFor(movers[0]?.symbol) };
+    const quiet = movers.length > 0 || positions.length === 0 ? null
+        : positions.some((position) => position.dayChangeCad === null) ? 'unavailable' : 'unchanged';
+    const largest = [...positions].sort((a, b) => (b.valueCad ?? 0) - (a.valueCad ?? 0));
+    const newsSymbol = (movers.length > 0 ? movers : largest).find((holding) => hasFinnhubCompanyData(holding.symbol))?.symbol ?? null;
+    return { market, movers, quiet, trades, newsSymbol, headlines: await headlinesFor(newsSymbol) };
 }

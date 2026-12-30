@@ -54,8 +54,16 @@ describe('getToday', () => {
         expect((await getToday('en', TEST_SCOPE)).headlines).toBeNull();
     });
 
+    it('says so when nothing moved, with the news of the largest company held', async () => {
+        await simulateTrade({ symbol: 'RY.TO', side: 'buy', amountCad: 900, acknowledgeConflict: true }, 'en', TEST_SCOPE);
+        await simulateTrade({ symbol: 'AAPL', side: 'buy', amountCad: 500, acknowledgeConflict: true }, 'en', TEST_SCOPE);
+        news.articles = [article({})];
+        const today = await getToday('en', TEST_SCOPE);
+        expect([today.movers, today.quiet, today.newsSymbol, today.headlines?.length]).toEqual([[], 'unchanged', 'AAPL', 1]);
+    });
+
     it('is empty for a portfolio that is all cash', async () => {
-        expect(await getToday('en', TEST_SCOPE)).toMatchObject({ movers: [], trades: [], headlines: [] });
+        expect(await getToday('en', TEST_SCOPE)).toMatchObject({ movers: [], trades: [], quiet: null, newsSymbol: null, headlines: [] });
     });
 });
 
@@ -68,6 +76,7 @@ describe('the last trades made by rules', () => {
         const later = await evaluateRules('en', TEST_SCOPE);
         expect(later.fired).toEqual([]);
         expect(later.recent).toEqual([expect.objectContaining({ symbol: 'AAPL', origin: 'rule', reason: expect.stringContaining('was below 120.00 USD') })]);
+        expect(later.recent[0].reason).not.toContain(later.recent[0].ruleId);   // an internal id means nothing to the visitor
     });
 });
 
