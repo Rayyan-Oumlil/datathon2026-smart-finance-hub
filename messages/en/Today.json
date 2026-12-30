@@ -1,0 +1,11 @@
+{
+  "title": "What changed today",
+  "titleClosed": "What changed in the last session",
+  "sub": "The positions that moved your simulated total the most",
+  "failed": "The summary of the day could not be loaded: {error}",
+  "trades": "{count, plural, one {# simulated trade} other {# simulated trades}} that day{rules, plural, =0 {} other {, # made by your rules}}.",
+  "news": "In the news: {symbol}",
+  "newsNote": "Headlines about the largest move. They are not presented as its cause.",
+  "noNewsAnswer": "The news source did not answer.",
+  "prices": "Prices: {source}."
+}

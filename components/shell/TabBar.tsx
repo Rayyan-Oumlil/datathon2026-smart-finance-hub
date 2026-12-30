@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Menu, Plus, X } from "lucide-react";
 import { openSearch } from "@/components/SearchCommand";
+import RuleAlerts from "@/components/rules/RuleAlerts";
 import { cn } from "@/lib/utils";
 
 const PINNED: string[] = [];
@@ -68,10 +69,13 @@ const TabBar = ({ onMenu }: { onMenu: () => void }) => {
     // No open stock: no bar at all, the page moves up. On a small screen the menu button stays in the top corner.
     if (tabs.length === 0) {
         return (
-            <button type="button" onClick={onMenu} aria-label={t('openMenu')}
-                className="chrome-btn lg:hidden fixed top-2 start-2 z-30 border border-line bg-card text-foreground shadow-sm">
-                <Menu />
-            </button>
+            <>
+                <button type="button" onClick={onMenu} aria-label={t('openMenu')}
+                    className="chrome-btn lg:hidden fixed top-2 start-2 z-30 border border-line bg-card text-foreground shadow-sm">
+                    <Menu />
+                </button>
+                <div className="fixed end-2 top-2 z-30 lg:hidden"><RuleAlerts look="button" className="border border-line bg-card text-foreground shadow-sm" /></div>
+            </>
         );
     }
 
@@ -124,6 +128,7 @@ const TabBar = ({ onMenu }: { onMenu: () => void }) => {
             <button type="button" onClick={openSearch} className="chrome-btn -ms-2" aria-label={t('openTicker')} title={t('openTickerHint')}>
                 <Plus />
             </button>
+            <RuleAlerts look="button" className="lg:hidden" />
         </div>
     );
 };

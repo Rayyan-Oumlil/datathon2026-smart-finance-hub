@@ -1,0 +1,12 @@
+{
+  "title": "Alertes de règles",
+  "heading": "Ce que vos règles ont fait",
+  "open": "{count, plural, =0 {Alertes de règles} one {Alertes de règles, # nouvelle} other {Alertes de règles, # nouvelles}}",
+  "empty": "Rien pour l’instant. Quand le seuil d’une de vos règles est atteint, l’alerte apparaît ici avec la raison.",
+  "blocked": "{symbol} : seuil atteint, aucune opération simulée",
+  "acted": {
+    "buy": "{symbol} : {amount} ajoutés (simulé)",
+    "sell": "{symbol} : {amount} retirés (simulé)"
+  },
+  "manage": "Voir mes règles"
+}

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CandlestickChart } from "lucide-react";
+import { CandlestickChart, Columns2 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import TradingViewWidget from "@/components/TradingViewWidget";
 import StockHeader, { StockHeaderSkeleton } from "@/components/stocks/StockHeader";
@@ -115,6 +115,7 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
             <Suspense fallback={<StockHeaderSkeleton />}>
                 <StockHeader symbol={symbol} />
             </Suspense>
+            {entry && <Link href={`/compare?a=${encodeURIComponent(entry.symbol)}`} className="btn btn-ghost self-start"><Columns2 /> {t('compare')}</Link>}
 
             <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
                 <div className="flex min-w-0 flex-col gap-3">

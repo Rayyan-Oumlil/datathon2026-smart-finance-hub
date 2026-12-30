@@ -1,0 +1,37 @@
+{
+  "title": "Compare",
+  "sub": "Two assets side by side: price, past moves, size, and the checks of your own profile. Facts only, no ranking.",
+  "pick": "Pick two assets",
+  "same": "Pick two different assets.",
+  "failed": "The comparison could not be loaded: {error}",
+  "loading": "Loading prices and daily closes…",
+  "none": "not available",
+  "pass": "passes",
+  "fail": "does not pass",
+  "passed": "{pass} of {all} checks passed",
+  "together": "How closely they moved together over a year: {value} (1 = in step, 0 = no link, -1 = opposite ways).",
+  "sources": "Sources: {list}.",
+  "chart": {
+    "title": "Last 12 months",
+    "sub": "Both prices start at 100, each in its own currency; dividends not included",
+    "label": "{a}: {aChange}. {b}: {bChange}."
+  },
+  "table": {
+    "title": "Side by side",
+    "sub": "The last line uses the limits of your profile"
+  },
+  "rows": {
+    "price": "Last price",
+    "today": "Today",
+    "return1m": "1 month",
+    "return3m": "3 months",
+    "return1y": "1 year",
+    "worstFall": "Largest fall in a year",
+    "volatility": "Volatility (1 year)",
+    "beta": "Beta (market = 1)",
+    "pe": "Price / earnings",
+    "growth": "Revenue growth",
+    "marketCap": "Market value",
+    "profile": "Your profile"
+  }
+}

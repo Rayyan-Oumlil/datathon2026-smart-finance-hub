@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, ChevronsUpDown, Clock, Compass, LayoutDashboard, ScrollText, Search, UserPlus, UserRound, Wallet } from "lucide-react";
+import { Check, ChevronsUpDown, Clock, Columns2, Compass, LayoutDashboard, ScrollText, Search, UserPlus, UserRound, Wallet } from "lucide-react";
+import RuleAlerts from "@/components/rules/RuleAlerts";
 import { openSearch } from "@/components/SearchCommand";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {
@@ -35,6 +36,7 @@ const PROFILES: Array<{ name: PersonaName; href: string }> = [
 const NAV = [
     { href: '/portfolio', label: 'portfolio', icon: Wallet },
     { href: '/overview', label: 'overview', icon: LayoutDashboard },
+    { href: '/compare', label: 'compare', icon: Columns2 },
     { href: '/strategy', label: 'strategy', icon: Compass },
     { href: '/time-machine', label: 'timeMachine', icon: Clock },
     { href: '/profile', label: 'profile', icon: UserRound },
@@ -63,6 +65,7 @@ const Sidebar = ({ user, persona = null }: SidebarProps) => {
                         <Icon /> <span className="min-w-0">{ts(`nav.${label}`)}</span>
                     </Link>
                 ))}
+                <RuleAlerts look="item" className="max-lg:hidden" />
             </nav>
 
             <div className="mt-auto flex flex-col gap-2">

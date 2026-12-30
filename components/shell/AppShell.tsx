@@ -6,6 +6,7 @@ import Sidebar from "@/components/shell/Sidebar";
 import TabBar from "@/components/shell/TabBar";
 import SearchCommand from "@/components/SearchCommand";
 import AgentPanel from "@/components/agent/AgentPanel";
+import { RuleWatch } from "@/components/rules/RuleWatch";
 import { PANEL_DEFAULT, PANEL_STORAGE_KEY, clampWidth, readStoredWidth } from "@/components/agent/panel-width";
 import type { PersonaName } from "@/lib/personas/presets";
 import { FORGET_SCROLL_EVENT, useKeepScroll } from "@/hooks/useKeepScroll";
@@ -59,6 +60,7 @@ const AppShell = ({ user, persona = null, initialStocks, children }: AppShellPro
     }, [forgetScroll]);
 
     return (
+        <RuleWatch>
         <div className={cn('shell', agentOpen && 'lg:grid-cols-[248px_minmax(0,1fr)_var(--agent-w)]')} style={{ '--agent-w': `${agentWidth}px` } as React.CSSProperties}>
             <div
                 className={cn(
@@ -97,6 +99,7 @@ const AppShell = ({ user, persona = null, initialStocks, children }: AppShellPro
 
             <SearchCommand initialStocks={initialStocks} />
         </div>
+        </RuleWatch>
     );
 };
 

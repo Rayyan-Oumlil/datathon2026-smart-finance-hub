@@ -20,6 +20,7 @@ import EventDetail from './EventDetail';
 import Journal from './Journal';
 import ReplayChart, { type BenchId } from './ReplayChart';
 import Sensitivity from './Sensitivity';
+import ShareReplay from './ShareReplay';
 import { Caveats, Effects, SummaryText } from './Summary';
 import { usePlayer } from './usePlayer';
 import { useReplayFmt } from './useReplayFmt';
@@ -173,6 +174,11 @@ export default function TimeMachine({ initialStrategyId, replayId, initialMode }
         }
     };
 
+    // The result on screen as the request that runs it again
+    const sameRun = result && {
+        portfolio: result.params.requestedPortfolio, capitalCad: result.params.capitalCad, startDate: result.params.requestedStartDate,
+        feePerOrderCad: result.params.feePerOrderCad, strategy: result.params.strategy.rules.length ? result.params.strategy : null,
+    };
     const strategyName = result ? (result.params.strategy.rules.length ? result.params.strategy.name || t('ids.unnamed') : t('controls.noRules')) : '';
 
     return (
@@ -274,6 +280,7 @@ export default function TimeMachine({ initialStrategyId, replayId, initialMode }
                             <CopyId label={t('ids.replay')} value={result.replayId} />
                         </span>
                     </div>
+                    <ShareReplay key={result.replayId} body={sameRun!} />
                     {status === 'running' && <p className="px-1 text-[13px] text-faint">{t('states.running')}</p>}
                     {result.params.requestedStartDate !== result.window.from && (
                         <p className="px-1 text-[12.5px] text-faint">{t('ids.startMoved', { asked: f.date(result.params.requestedStartDate), from: f.date(result.window.from) })}</p>
@@ -330,10 +337,7 @@ export default function TimeMachine({ initialStrategyId, replayId, initialMode }
                     </Panel>
 
                     <Panel title={t('sensitivity.title')} sub={t('sensitivity.sub')} bodyClassName="p-4">
-                        <Sensitivity result={result} body={{
-                            portfolio: result.params.requestedPortfolio, capitalCad: result.params.capitalCad, startDate: result.params.requestedStartDate,
-                            feePerOrderCad: result.params.feePerOrderCad, strategy: result.params.strategy.rules.length ? result.params.strategy : null,
-                        }} />
+                        <Sensitivity result={result} body={sameRun!} />
                     </Panel>
 
                     <Panel title={t('caveats.title')} bodyClassName="p-4">

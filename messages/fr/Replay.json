@@ -374,5 +374,15 @@
     "neutralNote": "Aucun scénario n’est désigné gagnant : ces chiffres décrivent une période passée et ne disent rien de l’avenir.",
     "openFullOf": "Rejeu complet : {label}",
     "currentShort": "Mon portefeuille"
+  },
+  "share": {
+    "button": "Partager ce résultat",
+    "copied": "Lien copié",
+    "link": "Lien en lecture seule",
+    "note": "Crée un lien en lecture seule. Qui l’ouvre voit ce portefeuille, ce montant et cette stratégie, et rien d’autre sur vous.",
+    "title": "Un rejeu partagé",
+    "try": "Essayer vous-même",
+    "goneTitle": "Ce lien ne fonctionne pas",
+    "gone": "Rien n’a été partagé à cette adresse, ou les données utilisées ont été remplacées depuis."
   }
 }

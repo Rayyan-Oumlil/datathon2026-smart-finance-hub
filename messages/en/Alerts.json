@@ -1,0 +1,12 @@
+{
+  "title": "Rule alerts",
+  "heading": "What your rules did",
+  "open": "{count, plural, =0 {Rule alerts} one {Rule alerts, # new} other {Rule alerts, # new}}",
+  "empty": "Nothing yet. When the trigger of one of your rules is reached, it shows here with the reason.",
+  "blocked": "{symbol}: trigger reached, no simulated trade",
+  "acted": {
+    "buy": "{symbol}: {amount} added (simulated)",
+    "sell": "{symbol}: {amount} removed (simulated)"
+  },
+  "manage": "See my rules"
+}

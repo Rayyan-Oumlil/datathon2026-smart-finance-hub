@@ -7,7 +7,7 @@ import { getReplayProvider, type DataProvider } from '@/lib/replay';
 import { ReplayError, loadReplayData, runReplayOn, runSensitivityOn, type PortfolioWeight, type ReplayData, type ReplayParams, type ReplayResult, type SensitivityReport } from '@/lib/replay/engine';
 import { RULES_VERSION } from '@/lib/rules';
 import { currentScope, type Scope } from '@/lib/session';
-import { appendDecision } from '@/lib/store';
+import { appendDecision, listDecisions } from '@/lib/store';
 import { getEntry } from '@/lib/universe';
 import { STRATEGY_CONFIG } from '@/lib/strategy/config';
 import { strategyRef } from '@/lib/strategy/text';
@@ -137,6 +137,39 @@ export async function runReplay(input: RunReplayInput, options: ReplayOptions = 
     } catch (error) {
         throw asServiceError(error);
     }
+}
+
+const shareOwner = (replayId: string) => `share:${replayId}`;
+
+/**
+ * Makes a replay readable by anyone who has its link. Only its inputs are kept, under the replay's own id: the
+ * snapshot is frozen, so running them again gives the same result.
+ */
+export async function shareReplay(input: RunReplayInput, options: ReplayOptions = {}): Promise<string> {
+    const { data, params } = await prepare(input, options);
+    try {
+        const { replayId, snapshotId } = remember(runReplayOn(data, params));
+        if ((await listDecisions(shareOwner(replayId), { limit: 1 })).length === 0) {
+            const { portfolio, capitalCad, strategy, startDate, feePerOrderCad } = params;
+            await appendDecision({
+                userId: shareOwner(replayId), kind: 'replay_run', snapshotId,
+                payload: { portfolio, capitalCad, strategy: strategy.rules.length ? strategy : null, startDate, feePerOrderCad },
+            });
+        }
+        return replayId;
+    } catch (error) {
+        throw asServiceError(error);
+    }
+}
+
+/** A shared replay, or null when nobody shared this id or the data it was run on has been replaced since. */
+export async function sharedReplay(replayId: string, options: ReplayOptions = {}): Promise<ReplayResult | null> {
+    if (!/^rp_[0-9a-f]{20}$/.test(replayId)) return null;
+    const [shared] = await listDecisions(shareOwner(replayId), { limit: 1 });
+    if (!shared) return null;
+    const { data, params } = await prepare(shared.payload, options);
+    const result = remember(runReplayOn(data, params));
+    return result.replayId === replayId ? result : null;
 }
 
 /** The same replay from three start dates and with one other threshold per rule. Each variant is cached and logged under its own replay id. */

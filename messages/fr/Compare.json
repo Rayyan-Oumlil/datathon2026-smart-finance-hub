@@ -1,0 +1,37 @@
+{
+  "title": "Comparer",
+  "sub": "Deux actifs côte à côte : prix, évolution passée, taille et les vérifications de votre propre profil. Des faits, aucun classement.",
+  "pick": "Choisissez deux actifs",
+  "same": "Choisissez deux actifs différents.",
+  "failed": "La comparaison n’a pas pu être chargée : {error}",
+  "loading": "Chargement des prix et des clôtures quotidiennes…",
+  "none": "non disponible",
+  "pass": "respecté",
+  "fail": "non respecté",
+  "passed": "{pass} vérifications sur {all} respectées",
+  "together": "À quel point ils ont évolué ensemble sur un an : {value} (1 = au même pas, 0 = aucun lien, -1 = en sens contraire).",
+  "sources": "Sources : {list}.",
+  "chart": {
+    "title": "Les 12 derniers mois",
+    "sub": "Les deux prix partent de 100, chacun dans sa devise; dividendes non compris",
+    "label": "{a} : {aChange}. {b} : {bChange}."
+  },
+  "table": {
+    "title": "Côte à côte",
+    "sub": "La dernière ligne utilise les limites de votre profil"
+  },
+  "rows": {
+    "price": "Dernier prix",
+    "today": "Aujourd’hui",
+    "return1m": "1 mois",
+    "return3m": "3 mois",
+    "return1y": "1 an",
+    "worstFall": "Plus forte baisse en un an",
+    "volatility": "Volatilité (1 an)",
+    "beta": "Bêta (marché = 1)",
+    "pe": "Cours / bénéfice",
+    "growth": "Croissance des revenus",
+    "marketCap": "Valeur boursière",
+    "profile": "Votre profil"
+  }
+}

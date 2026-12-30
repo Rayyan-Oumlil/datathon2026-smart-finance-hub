@@ -374,5 +374,15 @@
     "neutralNote": "No scenario is named a winner: these figures describe a past period and say nothing about the future.",
     "openFullOf": "Full replay: {label}",
     "currentShort": "My portfolio"
+  },
+  "share": {
+    "button": "Share this result",
+    "copied": "Link copied",
+    "link": "Read-only link",
+    "note": "Makes a read-only link. Whoever has it sees this portfolio, amount and strategy, and nothing else about you.",
+    "title": "A shared replay",
+    "try": "Try it yourself",
+    "goneTitle": "This link does not work",
+    "gone": "Nothing was shared at this address, or the data it used has been replaced since."
   }
 }

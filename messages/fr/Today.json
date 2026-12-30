@@ -1,0 +1,11 @@
+{
+  "title": "Ce qui a changé aujourd’hui",
+  "titleClosed": "Ce qui a changé à la dernière séance",
+  "sub": "Les positions qui ont le plus fait bouger votre total simulé",
+  "failed": "Le résumé du jour n’a pas pu être chargé : {error}",
+  "trades": "{count, plural, one {# opération simulée} other {# opérations simulées}} ce jour-là{rules, plural, =0 {} other {, dont # par vos règles}}.",
+  "news": "Dans l’actualité : {symbol}",
+  "newsNote": "Titres sur le plus grand mouvement. Ils ne sont pas présentés comme sa cause.",
+  "noNewsAnswer": "La source d’actualités n’a pas répondu.",
+  "prices": "Prix : {source}."
+}

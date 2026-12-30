@@ -17,7 +17,7 @@ import { appendDecision, readState, updateState } from '@/lib/store';
 import { getEntry } from '@/lib/universe';
 import type { Locale } from '@/lib/watchlist/text';
 import { ServiceError } from './errors';
-import { getPortfolioState, simulateTrade } from './portfolio';
+import { getPortfolioState, renderTrade, simulateTrade } from './portfolio';
 import { fxUsdCad, isTradable, liveQuote, toCad } from './quotes';
 import { issueRef, renderText, serviceRef } from './text';
 import { STRATEGY_CONFIG } from '@/lib/strategy/config';
@@ -40,6 +40,8 @@ export type RuleValidation =
     | { ok: true; rule: InvestmentRule; currentPrice?: Sourced }
     | { ok: false; errors: string[]; currentPrice?: Sourced };
 
+/** One check of the active rules. recent: the last trades that rules made, newest first. */
+export type RuleEvaluation = { fired: SimulatedTrade[]; checkedAt: string; checks: RuleCheck[]; recent: SimulatedTrade[] };
 export type RuleCheck = { ruleId: string; symbol: string; hit: boolean; fired: boolean; note: string; price?: Sourced };
 
 const isPriceTrigger = (type: InvestmentRule['trigger']['type']) => type === 'price_below' || type === 'price_above';
@@ -230,7 +232,16 @@ export async function evaluateLiveRules(scope?: Scope): Promise<LiveState & { ru
     return { ...live, rules, evaluation };
 }
 
-async function evaluate(locale: Locale, scope: Scope): Promise<{ fired: SimulatedTrade[]; checkedAt: string; checks: RuleCheck[] }> {
+const RECENT = 10;
+
+async function recentRuleTrades(locale: Locale, scope: Scope): Promise<SimulatedTrade[]> {
+    const { trades } = await getPortfolioState(scope);
+    return trades.filter((trade) => trade.origin === 'rule').slice(-RECENT).reverse().map((trade) => renderTrade(trade, locale));
+}
+
+async function evaluate(locale: Locale, scope: Scope): Promise<Omit<RuleEvaluation, 'recent'>> {
+    // Every open page asks for this check: without an active rule there is no price to read
+    if (!(await readState(scope)).rules.some((rule) => rule.status === 'active')) return { fired: [], checkedAt: new Date().toISOString(), checks: [] };
     const say = (ref: TextRef) => renderText(ref, locale);
     const { rules, evaluation, quotes, checkedAt } = await evaluateLiveRules(scope);
     const fired: SimulatedTrade[] = [];
@@ -291,11 +302,11 @@ async function evaluate(locale: Locale, scope: Scope): Promise<{ fired: Simulate
 const holder = globalThis as { __rulesEvaluation?: Promise<unknown> };
 
 /** Checks every active rule against the last quote and simulates a fill on each hit. Notes and reasons are in `locale` (default: the request's). */
-export async function evaluateRules(locale?: Locale, scope?: Scope): Promise<{ fired: SimulatedTrade[]; checkedAt: string; checks: RuleCheck[] }> {
+export async function evaluateRules(locale?: Locale, scope?: Scope): Promise<RuleEvaluation> {
     // Resolved before queuing, while the request is still being served
     const lang = await languageOf(locale);
     const s = await scopeOr(scope);
-    const run = () => evaluate(lang, s);
+    const run = async () => ({ ...await evaluate(lang, s), recent: await recentRuleTrades(lang, s) });
     const result = (holder.__rulesEvaluation ?? Promise.resolve()).then(run, run);
     holder.__rulesEvaluation = result.catch(() => undefined);
     return result;

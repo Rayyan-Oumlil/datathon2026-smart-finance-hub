@@ -5,9 +5,8 @@ import Link from 'next/link';
 import { ArrowDown, ArrowUp, EyeOff, Pencil, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import type { InvestmentRule, Level, ProfileConfig, SimulatedTrade } from '@/lib/domain/types';
+import type { InvestmentRule, Level, ProfileConfig } from '@/lib/domain/types';
 import type { PortfolioView } from '@/lib/services/portfolio';
-import type { RuleCheck } from '@/lib/services/rules-engine';
 import Panel from '@/components/Panel';
 import DraftFrame from '@/components/agent/DraftFrame';
 import ScrollToDraft from '@/components/agent/ScrollToDraft';
@@ -15,18 +14,18 @@ import { useDataChanged } from '@/hooks/useDataChanged';
 import { usePendingProposal } from '@/hooks/usePendingProposal';
 import type { PendingProposal } from '@/lib/agent/proposal';
 import RulesModule from '@/components/rules/RulesModule';
+import { useRuleWatch } from '@/components/rules/RuleWatch';
 import Holdings from './Holdings';
 import PerformanceChart from './PerformanceChart';
 import SectorAllocation from './SectorAllocation';
+import TodayCard from './TodayCard';
 import TotalValue from './TotalValue';
 import XrayCard from './xray/XrayCard';
 import { PORTFOLIO_MODULES, api, mergeLayout, modulesOf, moveModule, type ModuleId } from './logic';
 import { useFmt } from './useFmt';
 
 type LibraryItem = { id: string; title: string; tab: 'portfolio' | 'overview'; fixed: boolean };
-type Evaluation = { fired: SimulatedTrade[]; checkedAt: string; checks: RuleCheck[] };
 
-const CHECK_EVERY_MS = 60_000;
 const MODULE_IDS: Record<ModuleId, true> = { total_value: true, performance: true, holdings: true, sector_allocation: true, xray: true, investment_rules: true };
 
 // The Portfolio tab: loads the simulated portfolio, draws the modules in the saved order and runs the rules check.
@@ -41,8 +40,7 @@ export default function PortfolioBoard() {
     const [error, setError] = useState<{ failure: unknown } | null>(null);
     const [draft, setDraft] = useState<ModuleId[] | null>(null);
     const [saving, setSaving] = useState(false);
-    const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
-    const [checkError, setCheckError] = useState<{ failure: unknown } | null>(null);
+    const { evaluation, failure: checkError, check: checkRules } = useRuleWatch();
     // A layout change the agent proposed, still waiting for Save: its modules are previewed in place
     const pending = usePendingProposal('/portfolio');
     // After Save, the previewed modules stay on screen until the saved layout has been read: they never drop out and come back
@@ -50,9 +48,6 @@ export default function PortfolioBoard() {
     const proposal = held ?? pending;
     const pendingRef = useRef(pending);
     pendingRef.current = pending;
-
-    const tRef = useRef(t);
-    tRef.current = t;
 
     const refresh = useCallback(async () => {
         try {
@@ -90,35 +85,14 @@ export default function PortfolioBoard() {
         void Promise.allSettled([refresh(), loadSettings()]).then(() => setHeld(null));
     });
 
-    // The rules engine runs on the server; this tab asks it to check now, then every 60 s while it is visible
+    // Prices on screen are never older than one rules check (RuleWatch); the first load has just fetched them
+    const lastCheck = useRef<string | null>(null);
     useEffect(() => {
-        let stopped = false;
-        let first = true;
-        const check = async () => {
-            if (document.hidden) return;
-            const initial = first;
-            first = false;
-            try {
-                const result = await api<Evaluation>('/api/rules/evaluate', { method: 'POST' });
-                if (stopped) return;
-                setEvaluation(result);
-                setCheckError(null);
-                if (result.fired.length > 0) {
-                    toast.success(tRef.current('board.ruleActed', { count: result.fired.length, symbols: result.fired.map((trade) => trade.symbol).join(', ') }));
-                }
-                // Prices on screen are never older than one check; the first load has just fetched them
-                if (result.fired.length > 0 || !initial) refresh();
-            } catch (failure) {
-                if (!stopped) setCheckError({ failure });
-            }
-        };
-        check();
-        const timer = setInterval(check, CHECK_EVERY_MS);
-        return () => {
-            stopped = true;
-            clearInterval(timer);
-        };
-    }, [refresh]);
+        if (!evaluation || evaluation.checkedAt === lastCheck.current) return;
+        const first = lastCheck.current === null;
+        lastCheck.current = evaluation.checkedAt;
+        if (!first || evaluation.fired.length > 0) refresh();
+    }, [evaluation, refresh]);
 
     const level: Level = profile?.level ?? 'Novice';
     const titleOf = (id: string) => (id in MODULE_IDS ? t(`modules.${id}`) : library.find((item) => item.id === id)?.title ?? id);
@@ -158,7 +132,12 @@ export default function PortfolioBoard() {
     };
 
     const modules: Record<ModuleId, () => React.ReactNode> = {
-        total_value: () => <TotalValue view={view!} level={level} />,
+        total_value: () => (
+            <div className="flex flex-col gap-3">
+                <TotalValue view={view!} level={level} />
+                <TodayCard refreshKey={view!.valueCad.fetchedAt} />
+            </div>
+        ),
         performance: () => <PerformanceChart history={view!.history} dailyCloses={view!.historyCloses} startingCashCad={view!.portfolio.startingCashCad} note={view!.historyNote} level={level} />,
         holdings: () => <Holdings positions={view!.positions} totalCad={view!.valueCad.value} level={level} onChanged={refresh} />,
         sector_allocation: () => <SectorAllocation bySector={view!.bySector} cashCad={view!.cashCad} totalCad={view!.valueCad.value} unpriced={view!.unpriced} level={level} />,
@@ -169,9 +148,9 @@ export default function PortfolioBoard() {
                 trades={view!.portfolio.trades}
                 lastChecked={evaluation?.checkedAt ?? null}
                 checks={evaluation?.checks ?? []}
-                checkError={checkError ? t('board.checkFailed', { error: fmt.error(checkError.failure) }) : null}
+                checkError={checkError ? t('board.checkFailed', { error: fmt.error(checkError.error) }) : null}
                 level={level}
-                onChanged={refresh}
+                onChanged={() => { refresh(); checkRules(); }}
             />
         ),
     };
