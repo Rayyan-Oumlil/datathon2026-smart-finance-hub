@@ -1,6 +1,6 @@
 # Agent service
 
-Python service behind the web app's agent panel. An orchestrator (Claude Sonnet 5.5) hands tasks to seven
+Python service behind the web app's agent panel. An orchestrator (Claude Sonnet 5.5 on Bedrock) hands tasks to eight
 subagents (Claude Haiku 5.5); the subagents call the web app's calculators over HTTP. The service explains
 data and proposes actions. It never computes a figure, never applies an action and never gives investment advice.
 
@@ -12,7 +12,7 @@ Contract with the web app: [`docs/agent-api.md`](../docs/agent-api.md). Behaviou
 |---|---|
 | `app/main.py` | Entrypoint (`BedrockAgentCoreApp`): `POST /invocations`, `GET /ping`, port 8080. Request check, guardrail loop, response |
 | `app/orchestrator.py` | The orchestrator agent and its two control tools: `check_profile_conflict`, `propose_action` |
-| `app/subagents.py` | The seven subagents, each with only its own tools and its slice of the context |
+| `app/subagents.py` | The eight subagents, each with only its own tools and its slice of the context |
 | `app/web_tools.py` | HTTP clients for `/api/internal/tools/*`; they return the web app's JSON unchanged |
 | `app/glossary.py` | Glossary lookup in the request's language: English from the Bedrock Knowledge Base if `KNOWLEDGE_BASE_ID` is set, else `glossary/*.md`; French always from `glossary/fr/*.md` (same file names, same facts) |
 | `app/checks.py` | Never-words check, grounded-numbers check, conflict-named check, Bedrock `ApplyGuardrail`, the fixed refusal |

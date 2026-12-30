@@ -2,17 +2,19 @@
 
 **De l'information boursière qu'un débutant peut réellement utiliser, et qu'un expert peut vérifier.**
 
+**[Essayer la démo en ligne](https://finance.rayyanoumlil.com)** (sans inscription, argent fictif, session privée)
+
 [English](README.md) · [Spécification](docs/spec.md) · [API de l'agent](docs/agent-api.md) · [Sources de données](docs/data-sources.md)
 
 Smart Finance Hub est une application de cotations et de portefeuille avec un assistant IA. Elle prend des données de marché éparpillées, pleines de jargon et difficiles à croire, et les transforme en explications simples, adaptées à l'expérience et au profil de risque de chaque investisseur. Chaque chiffre affiché peut être retracé jusqu'à sa source.
 
-Réalisé pour le datathon PolyFinances 2026 (défi « AlphaForge AI » : l'IA au service de la décision d'investissement).
+Projet d'équipe réalisé pour le datathon PolyFinances 2026 (défi « AlphaForge AI » : l'IA au service de la décision d'investissement).
 
 > **Simulation seulement.** L'application ne passe aucun ordre réel et ne donne aucun conseil en investissement. Le portefeuille utilise de l'argent fictif.
 
-![Onglet Aperçu : pouls des indices, leaders par secteur et carte thermique du S&P 500. Les deux panneaux encadrés ont été proposés par l'assistant ; rien n'est conservé tant que l'utilisateur n'appuie pas sur Enregistrer.](docs/images/overview-heatmap.png)
+![L'onglet Portefeuille avec le résumé du jour et l'assistant ouvert : sa réponse cite les sources de ses chiffres et nomme un conflit avec le profil.](docs/images/assistant.webp)
 
-*L'onglet Aperçu. Les deux panneaux encadrés ont été proposés par l'assistant : ils restent un aperçu jusqu'à ce que l'utilisateur appuie sur **Enregistrer** (ou **Annuler**).*
+*L'onglet Portefeuille (interface en anglais sur la capture). Les chiffres de l'assistant portent leur source et leur heure, et il nomme ce qui ne convient pas au profil.*
 
 ---
 
@@ -21,7 +23,7 @@ Réalisé pour le datathon PolyFinances 2026 (défi « AlphaForge AI » : l'IA a
 | Obstacle | Ce que fait l'application |
 |---|---|
 | **Information éparpillée** | Cotations, données financières, taux de change, rendements obligataires et cryptos réunis au même endroit, chaque chiffre accompagné de sa **source et de l'heure de collecte**. |
-| **Jargon** | Un **assistant IA** explique n'importe quel terme ou chiffre en mots simples, selon le niveau de l'utilisateur (Novice, Intermédiaire, Expert), en **français ou en anglais**, à l'écrit ou à la **voix**. |
+| **Jargon** | Un **assistant IA** explique n'importe quel terme ou chiffre en mots simples, selon le niveau de l'utilisateur (Novice, Intermédiaire, Expert), en **français ou en anglais**, à l'écrit, ou à la **voix** là où elle est activée (la démo en ligne est en texte seulement). |
 | **Une taille unique pour tous** | Un court **questionnaire** fixe le niveau et le profil de risque. La **liste de surveillance** est classée pour ce profil, et l'assistant **nomme le conflit** avec les valeurs réelles quand une demande le dépasse (« la volatilité de ce titre est de 48 %, votre limite est de 25 % »). |
 | **Boîtes noires** | La sélection des titres suit des **règles fixes et publiques** ([rules/v1.json](rules/v1.json)), pas un modèle d'IA. Le bouton **« Pourquoi ? »** montre chaque vérification avec ses valeurs. L'assistant ne peut citer que des chiffres venant des données de l'application : une réponse avec un chiffre sans source est rejetée avant d'atteindre l'utilisateur. |
 | **Peur du premier pas** | Un **portefeuille simulé** de 10 000 $ CA fictifs, des ordres simulés, des règles automatiques et une **machine à voyager dans le temps** qui rejoue une stratégie sur l'historique réel. |
@@ -36,12 +38,24 @@ Réalisé pour le datathon PolyFinances 2026 (défi « AlphaForge AI » : l'IA a
 6. **Stratégie** : un ensemble de cartes de règles (seuil de prix, cible d'allocation, plafond de poids, garde de repli, achat périodique), créé à la main ou proposé par l'assistant.
 7. **Machine à voyager dans le temps** : rejeu du portefeuille sur un instantané Yahoo Finance figé (212 symboles, décembre 2020 à novembre 2026, dividendes réinvestis), avec et sans stratégie, et mode comparaison. Historique illustratif, pas une prédiction.
 8. **Fiches de titres** : prix, graphique et données de l'entreprise, avec le fournisseur et l'heure de cotation sous chaque chiffre.
-9. **Panneau de l'assistant** : répond, explique, propose des changements (disposition, règles, stratégie, profil, ordres simulés). **Il n'applique jamais rien lui-même** : chaque changement montre un avant/après sur la page concernée, attend une confirmation et peut être annulé. Chaque réponse a une section « Trace » reliée au journal d'audit.
+9. **Ce qui a changé aujourd'hui** : les positions qui ont le plus fait bouger le total simulé, les ordres du jour et les titres de presse sur le plus gros mouvement (sans le présenter comme sa cause).
+10. **Comparaison de deux actifs** : graphique sur 12 mois à partir du même point, variations, taille et vérifications du profil. Sans classement.
+11. **Alertes de règles** : quand une règle agit sur le portefeuille simulé, un avis apparaît sur la page ouverte.
+12. **Rejeux partageables** : un lien vers un résultat de la machine à voyager dans le temps que n'importe qui peut ouvrir.
+13. **Panneau de l'assistant** : répond, explique, propose des changements (disposition, règles, stratégie, profil, ordres simulés). **Il n'applique jamais rien lui-même** : chaque changement montre un avant/après sur la page concernée, attend une confirmation et peut être annulé. Chaque réponse a une section « Trace » reliée au journal d'audit.
+
+![La liste de surveillance : cinq cartes avec prix actuels, graphique d'un mois et raison de leur présence.](docs/images/watchlist.webp)
+
+![Comparaison d'Apple et de Microsoft : graphique sur 12 mois et tableau côte à côte.](docs/images/compare.webp)
 
 ## Comment c'est construit
 
+La [démo en ligne](https://finance.rayyanoumlil.com) n'utilise pas l'hébergement AWS du datathon : application web sur Vercel ; service d'agent sur un serveur, avec `LLM_PROVIDER=claude` (orchestrateur Claude Sonnet 5.6, sous-agents Claude Haiku 5.5, par le Claude Agent SDK) ; DynamoDB Local ; vérifications des chiffres sourcés et des mots interdits, sans Guardrail Bedrock ; pas de voix.
+
+Version AWS du datathon :
+
 - **Application web** (Next.js, à la racine) : pages, routes d'API, règles et calculs en fonctions pures et testées, sources de données (Finnhub, TMX Money, Banque du Canada, Kraken, Yahoo en secours), stockage DynamoDB, voix (Amazon Transcribe et Polly).
-- **Service d'agent** ([agent/](agent/), Python, Strands Agents SDK) : un orchestrateur (Claude Sonnet 5.5) et sept sous-agents (Claude Haiku 5.5) sur Amazon Bedrock, avec un Guardrail Bedrock.
+- **Service d'agent** ([agent/](agent/), Python, Strands Agents SDK) : un orchestrateur (Claude Sonnet 5.5) et huit sous-agents (Claude Haiku 5.5) sur Amazon Bedrock, avec un Guardrail Bedrock.
 - **Règle d'or : l'IA ne calcule jamais un chiffre.** Le service d'agent n'a aucune calculatrice. Ses outils appellent l'API interne de l'application, donc chaque nombre est calculé une seule fois, dans du code testé, et l'IA ne fait que l'expliquer.
 
 Le schéma complet de l'architecture est dans le [README en anglais](README.md#how-it-is-built).

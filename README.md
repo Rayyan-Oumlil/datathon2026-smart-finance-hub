@@ -2,19 +2,21 @@
 
 **Market information that a beginner can actually use, and that an expert can check.**
 
+**[Try the live demo](https://finance.rayyanoumlil.com)** (no sign-up, pretend money, your own private session)
+
 [Français](README.fr.md) · [Specification](docs/spec.md) · [Agent API](docs/agent-api.md) · [Data sources](docs/data-sources.md)
 
-[![CI](https://github.com/Rayyan-Oumlil/Datathon2026-Next-Smart-Finance-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/Rayyan-Oumlil/Datathon2026-Next-Smart-Finance-Hub/actions/workflows/ci.yml) ![AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue) ![Next.js](https://img.shields.io/badge/web-Next.js-black) ![Python](https://img.shields.io/badge/agent-Python%20%2B%20Strands-3776AB) ![AWS](https://img.shields.io/badge/AWS-Bedrock%20%C2%B7%20AgentCore%20%C2%B7%20DynamoDB-FF9900) ![Simulation](https://img.shields.io/badge/money-simulated%20only-red)
+[![CI](https://github.com/Rayyan-Oumlil/datathon2026-smart-finance-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/Rayyan-Oumlil/datathon2026-smart-finance-hub/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/live%20demo-finance.rayyanoumlil.com-2ea44f)](https://finance.rayyanoumlil.com) ![AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue) ![Next.js](https://img.shields.io/badge/web-Next.js-black) ![Python](https://img.shields.io/badge/agent-Python%20%2B%20Strands-3776AB) ![AWS](https://img.shields.io/badge/AWS-Bedrock%20%C2%B7%20AgentCore%20%C2%B7%20DynamoDB-FF9900) ![Simulation](https://img.shields.io/badge/money-simulated%20only-red)
 
 Smart Finance Hub is a stock and portfolio app with an AI assistant. It takes market data that is scattered, full of jargon and hard to trust, and turns it into plain explanations matched to each investor's experience and risk profile. Every figure it shows can be traced back to where it came from.
 
-Built for the PolyFinances datathon 2026 (challenge "AlphaForge AI": AI for investment decisions).
+Team project for the PolyFinances datathon 2026 (challenge "AlphaForge AI": AI for investment decisions).
 
 > **Simulation only.** The app places no real trades and gives no investment advice. The portfolio uses pretend money.
 
-![The Overview tab: index pulse, sector leaders and an S&P 500 heatmap. The assistant proposed the two highlighted panels; nothing is kept until the user presses Save.](docs/images/overview-heatmap.png)
+![The Portfolio tab with the day's summary and the assistant open: its answer cites the sources of its figures and names a conflict with the user's profile.](docs/images/assistant.webp)
 
-*The Overview tab. The two outlined panels were proposed by the assistant: they stay a preview until the user presses **Save** (or **Cancel**).*
+*The Portfolio tab. The assistant's figures carry their source and time, and it names what does not fit the profile.*
 
 ---
 
@@ -37,7 +39,7 @@ The result: the people who most need clear information are the ones least able t
 | Barrier | What the app does |
 |---|---|
 | Scattered information | One app pulls quotes, fundamentals, exchange rates, bond yields and crypto from several sources and shows them together, each figure labelled with its **source and the time it was fetched**. |
-| Jargon | An **AI assistant** explains any term or figure in plain words, adapted to the user's level (Novice, Intermediate, Expert). It answers in **English or French**, typed or **spoken**. |
+| Jargon | An **AI assistant** explains any term or figure in plain words, adapted to the user's level (Novice, Intermediate, Expert). It answers in **English or French**, typed, or **spoken** where voice is turned on (the live demo is text only). |
 | One size fits all | A short **onboarding** sets the user's experience level and risk profile. The **watchlist** is ranked for that profile, and the assistant **names the conflict** with the actual values when a request goes beyond it (for example: "this stock's volatility is 48 %, your limit is 25 %"). |
 | Black boxes | Stock selection uses **fixed, published rules** ([rules/v1.json](rules/v1.json)), not an AI model. A **"Why?"** button on each pick shows every check with its actual values. The assistant may only state numbers that came from the app's own data: a reply with an unsourced number is rejected before it reaches the user. |
 | Fear of the first step | A **simulated portfolio** with $10,000 CAD of pretend money, simulated trades, automatic rules, and a **time machine** that replays a strategy on real history, so users learn without risking anything. |
@@ -70,7 +72,15 @@ flowchart LR
 6. **Strategy**: a strategy is a named set of rule cards (price threshold, allocation target, weight cap, drawdown guard, periodic purchase), built by hand or proposed by the assistant, with a live check against the user's profile.
 7. **Time machine**: replays the portfolio on a frozen Yahoo Finance snapshot (212 symbols, December 2020 to November 2026, dividends reinvested), with and without the strategy, side by side, with a benchmark and a compare mode for several runs. Illustrative history, not a prediction.
 8. **Stock pages**: price, chart and company data, with the provider and quote time under each figure. Charts are TradingView widgets; clicking a symbol in one opens our own stock page.
-9. **Assistant panel** (resizable, with the page it is on in mind): answers questions, explains picks and proposes changes (layout, rules, strategy, profile, simulated trades). It never applies anything itself: each change shows a before/after preview on the page it belongs to, waits for confirmation and can be undone. Its steps stream live, and each reply has a Trace section that links to the audit trail. It can remember the recent conversation (Amazon Bedrock AgentCore Memory, optional).
+9. **What changed today**: the positions that moved the simulated total the most, the day's trades, and headlines about the biggest mover (not presented as its cause).
+10. **Compare two assets**: a 12-month chart from the same starting point, price moves, size, and each one's checks against the user's profile. No ranking.
+11. **Rule alerts**: when one of the user's rules acts on the simulated portfolio, a notice appears on whatever page is open.
+12. **Shareable replays**: a link to a time machine result that anyone can open, without the sharer's session.
+13. **Assistant panel** (resizable, with the page it is on in mind): answers questions, explains picks and proposes changes (layout, rules, strategy, profile, simulated trades). It never applies anything itself: each change shows a before/after preview on the page it belongs to, waits for confirmation and can be undone. Its steps stream live, and each reply has a Trace section that links to the audit trail. It can remember the recent conversation (Amazon Bedrock AgentCore Memory, optional).
+
+![The smart watchlist: five cards with current prices, one-month charts and the reason each is listed.](docs/images/watchlist.webp)
+
+![Comparing Apple and Microsoft: a 12-month chart and a side-by-side table.](docs/images/compare.webp)
 
 The full specification is in [docs/spec.md](docs/spec.md).
 
@@ -90,6 +100,16 @@ pie showData title Weights of the watchlist score
 
 ## How it is built
 
+The diagram is the AWS design built for the datathon. The [live demo](https://finance.rayyanoumlil.com) runs the same code differently:
+
+| Part | Live demo | AWS setup (below) |
+|---|---|---|
+| Web app | Vercel | ECS Fargate behind CloudFront |
+| Agent service | A server, `LLM_PROVIDER=claude`: Claude Sonnet 5.6 orchestrates, Claude Haiku 5.5 subagents, through the Claude Agent SDK | Bedrock AgentCore, Strands Agents: Claude Sonnet 5.5 and Haiku 5.5 |
+| Database | DynamoDB Local on that server | DynamoDB |
+| Reply checks | Sourced numbers and forbidden words | The same, plus a Bedrock Guardrail |
+| Voice | Off | Amazon Transcribe and Polly |
+
 ```mermaid
 flowchart TB
     B([Browser]) --> WEB
@@ -105,7 +125,7 @@ flowchart TB
     API <-->|HTTP or AgentCore| AG
     subgraph AG["Agent service: agent/, Python, Strands Agents SDK"]
         direction TB
-        ORC["Orchestrator<br/>Claude Sonnet 5.5"] --> SUB["Seven subagents<br/>Claude Haiku 5.5"]
+        ORC["Orchestrator<br/>Claude Sonnet 5.5"] --> SUB["Eight subagents<br/>Claude Haiku 5.5"]
         ORC --> CHK["Checks: sourced numbers, forbidden words"]
     end
     AG --> BR[Amazon Bedrock + Guardrail]
@@ -191,8 +211,8 @@ There are two ways to run Smart Finance Hub:
 ### Step 1: Get the code and install dependencies
 
 ```bash
-git clone <repository-url>
-cd Datathon2026-Next-Smart-Finance-Hub
+git clone https://github.com/Rayyan-Oumlil/datathon2026-smart-finance-hub.git
+cd datathon2026-smart-finance-hub
 npm ci
 ```
 
@@ -272,6 +292,8 @@ WEB_INTERNAL_URL=http://localhost:3000 .venv/bin/python -m app.main     # http:/
 ```
 
 The web app calls `http://localhost:8080` by default (`AGENT_URL` changes it).
+
+To run the agent on Claude without Bedrock, as the live demo does, set `LLM_PROVIDER=claude` and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) for the agent service. `CLAUDE_ORCHESTRATOR_MODEL` and `CLAUDE_SUBAGENT_MODEL` change the models.
 
 ### Check that everything works
 
@@ -366,11 +388,11 @@ Details, endpoints and terms of use are in [docs/data-sources.md](docs/data-sour
 - The Guardrail blocks the forbidden words and ungrounded replies. Its "investment advice" topic and relevance check only detect and log, because they refused correct factual replies when set to block.
 - Gold has no price: the only free source found (Yahoo futures) refused the calls.
 - Canadian stocks have no revenue-growth figure and no news count; the universe has no Canadian health-care names.
-- Some state lives in a file inside the web container and is lost when the task restarts or is redeployed: the saved layout, investment rules, pins and dismissals, pending agent previews with their undo data, and the slow-moving state of the watchlist (which symbols were listed and since when). After a restart the next watchlist run starts without incumbents. The profile, both logs and therefore the portfolio are in DynamoDB and persist.
+- Two purchases by the same visitor at the very same instant, handled by two server instances, could both pass the cash check. It is simulated money.
 - Privacy consent and legal disclaimers have not had a legal review.
-- The site has no sign-in, and each browser gets its own session (separate profile, portfolio and log). HTTPS comes from CloudFront in front of the load balancer; the load balancer's own address is still reachable over plain HTTP. The agent route is limited to 10 requests a minute; the voice routes have per-visitor limits and a daily cap. Do not share the link widely.
+- The site has no sign-in, and each browser gets its own session (separate profile, portfolio and log). The agent route is limited to 10 requests a minute and the agent has a daily cap; the voice routes have per-visitor limits and a daily cap. On the AWS setup, the load balancer's own address is still reachable over plain HTTP.
 - The X-ray replay counts price changes only (no dividends). Crypto history is about two years (Kraken's 720 daily bars), so a window it does not cover leaves it out and says so.
-- Price alerts and the earnings calendar are not built. On the Overview tab the assistant can hide or show panels but not reorder them; only the Portfolio tab's modules can be rearranged.
+- Rule alerts show in the app only: there are no email or push alerts, and no earnings calendar. On the Overview tab the assistant can hide or show panels but not reorder them; only the Portfolio tab's modules can be rearranged.
 
 ## Licence and credits
 
