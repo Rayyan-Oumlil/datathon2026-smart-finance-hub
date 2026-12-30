@@ -49,11 +49,17 @@ function remember(result: ReplayResult): ReplayResult {
     return result;
 }
 
-/** A replay run earlier in this process, by its id. */
-export function getReplay(replayId: string): ReplayResult {
-    const found = cache().get(replayId);
-    if (!found) throw new ServiceError(404, strategyRef('strat.unknown_replay', { id: replayId }));
-    return found;
+/**
+ * A replay by its id: from this process's memory, or else run again from the inputs stored for this visitor (the
+ * request that asks may reach another instance than the one that ran it).
+ */
+export async function getReplay(replayId: string, options: ReplayOptions = {}): Promise<ReplayResult> {
+    const inMemory = cache().get(replayId);
+    if (inMemory) return inMemory;
+    const scope = await scopeIfAny(options.scope);
+    const again = scope ? await fromInputs(variantOwner(scope, replayId), replayId, options) : null;
+    if (!again) throw new ServiceError(404, strategyRef('strat.unknown_replay', { id: replayId }));
+    return again;
 }
 
 export function resetReplayCache(): void {
@@ -140,22 +146,34 @@ export async function runReplay(input: RunReplayInput, options: ReplayOptions = 
 }
 
 const shareOwner = (replayId: string) => `share:${replayId}`;
+const variantOwner = (scope: Scope, replayId: string) => `replay:${scope.scopeId}:${replayId}`;
+
+// Only the inputs are kept, under the replay's own id: the snapshot is frozen, so running them again gives the same result
+async function keepInputs(owner: string, params: ReplayParams, snapshotId: string): Promise<void> {
+    if ((await listDecisions(owner, { limit: 1 })).length > 0) return;
+    const { portfolio, capitalCad, strategy, startDate, feePerOrderCad } = params;
+    await appendDecision({
+        userId: owner, kind: 'replay_run', snapshotId,
+        payload: { portfolio, capitalCad, strategy: strategy.rules.length ? strategy : null, startDate, feePerOrderCad },
+    });
+}
+
+async function fromInputs(owner: string, replayId: string, options: ReplayOptions): Promise<ReplayResult | null> {
+    const [kept] = await listDecisions(owner, { limit: 1 });
+    if (!kept) return null;
+    const { data, params } = await prepare(kept.payload, options);
+    const result = remember(runReplayOn(data, params));
+    return result.replayId === replayId ? result : null;
+}
 
 /**
- * Makes a replay readable by anyone who has its link. Only its inputs are kept, under the replay's own id: the
- * snapshot is frozen, so running them again gives the same result.
+ * Makes a replay readable by anyone who has its link.
  */
 export async function shareReplay(input: RunReplayInput, options: ReplayOptions = {}): Promise<string> {
     const { data, params } = await prepare(input, options);
     try {
         const { replayId, snapshotId } = remember(runReplayOn(data, params));
-        if ((await listDecisions(shareOwner(replayId), { limit: 1 })).length === 0) {
-            const { portfolio, capitalCad, strategy, startDate, feePerOrderCad } = params;
-            await appendDecision({
-                userId: shareOwner(replayId), kind: 'replay_run', snapshotId,
-                payload: { portfolio, capitalCad, strategy: strategy.rules.length ? strategy : null, startDate, feePerOrderCad },
-            });
-        }
+        await keepInputs(shareOwner(replayId), params, snapshotId);
         return replayId;
     } catch (error) {
         throw asServiceError(error);
@@ -165,11 +183,7 @@ export async function shareReplay(input: RunReplayInput, options: ReplayOptions 
 /** A shared replay, or null when nobody shared this id or the data it was run on has been replaced since. */
 export async function sharedReplay(replayId: string, options: ReplayOptions = {}): Promise<ReplayResult | null> {
     if (!/^rp_[0-9a-f]{20}$/.test(replayId)) return null;
-    const [shared] = await listDecisions(shareOwner(replayId), { limit: 1 });
-    if (!shared) return null;
-    const { data, params } = await prepare(shared.payload, options);
-    const result = remember(runReplayOn(data, params));
-    return result.replayId === replayId ? result : null;
+    return fromInputs(shareOwner(replayId), replayId, options);
 }
 
 /** The same replay from three start dates and with one other threshold per rule. Each variant is cached and logged under its own replay id. */
@@ -178,6 +192,9 @@ export async function runSensitivity(input: RunReplayInput, options: ReplayOptio
     try {
         const { report, results } = runSensitivityOn(data, params);
         results.forEach(remember);
+        if (scope) await Promise.all(results.map((result) => keepInputs(variantOwner(scope, result.replayId), {
+            ...params, strategy: result.params.strategy, startDate: result.params.requestedStartDate,
+        }, result.snapshotId)));
         await logRun(scope, { run: 'sensitivity', baseReplayId: report.baseReplayId, variants: report.variants.map((v) => ({ variant: v.variant, replayId: v.replayId, window: v.window, summary: v.summary })), tally: report.tally }, report.snapshotId);
         return report;
     } catch (error) {

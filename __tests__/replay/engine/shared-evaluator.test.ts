@@ -61,13 +61,15 @@ describe('the replay service', () => {
     it('caches a result under its replay id and logs each run and each sensitivity variant', async () => {
         const first = await runReplay(input, { provider, scope: TEST_SCOPE });
         expect(await runReplay(input, { provider, scope: TEST_SCOPE })).toEqual(first);
-        expect(getReplay(first.replayId)).toEqual(first);
+        expect(await getReplay(first.replayId)).toEqual(first);
         expect(first.params.feePerOrderCad).toBe(0);
 
         const report = await runSensitivity(input, { provider, scope: TEST_SCOPE });
         expect(report.baseReplayId).toBe(first.replayId);
         expect(report.variants.length).toBe(4);                                    // base, two other start dates, one threshold
-        for (const variant of report.variants) expect(getReplay(variant.replayId).replayId).toBe(variant.replayId);
+        // Another server instance has nothing in memory: a variant opened there is run again from its stored inputs
+        resetReplayCache();
+        for (const variant of report.variants) expect((await getReplay(variant.replayId, { provider, scope: TEST_SCOPE })).replayId).toBe(variant.replayId);
 
         const rows = (await listScopeDecisions(TEST_SCOPE)).filter((row) => row.kind === 'replay_run');
         expect(rows.map((row) => (row.payload as { run: string }).run)).toEqual(['replay', 'replay', 'sensitivity']);
