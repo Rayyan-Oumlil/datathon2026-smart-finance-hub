@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import {Toaster} from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default async function RootLayout({
                     {children}
                     <Toaster position="top-center"/>
                 </NextIntlClientProvider>
+                {process.env.VERCEL && <SiteAnalytics />}
             </body>
         </html>
     );
